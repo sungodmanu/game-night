@@ -128,6 +128,7 @@ button { font: inherit; color: inherit; }
   .panel h1.title { font-size: 32px; } .panel { padding: 16px 18px; }
   .slots { max-height: 30vh; }
 }
+@media (min-width: 760px) and (max-width: 1100px) { .s-name { display: none; } #stats { left: 180px; } }
 </style>
 </head>
 <body class="at-title">
@@ -436,7 +437,7 @@ RC.DATA = {"frame":{"lat0":37.4866,"lon0":-122.229,"C":16,"minX":-5536,"minZ":-6
   S.coverage = function (q) {
     const [x, z] = M.center(q); const out = { park: 0, school: 0, power: 0, water: 0, powerNear: 0 };
     for (const e of S.city.ents) {
-      if (e.t === 'house') continue; const sv = SERVICES[e.t];
+      if (!e || e.t === "house") continue; const sv = SERVICES[e.t];
       const d = Math.hypot(x - e.x, z - e.zz);
       if (d <= sv.radius) { if (e.t === 'park') out.park++; else out[e.t] = 1; }
       if (e.t === 'power' && d < 520) out.powerNear = 1;
@@ -448,7 +449,7 @@ RC.DATA = {"frame":{"lat0":37.4866,"lon0":-122.229,"C":16,"minX":-5536,"minZ":-6
   S.updateDemand = function () {
     const c = S.city; const workers = c.pop * 0.55; const jobs = DOWNTOWN_JOBS;
     let d = (jobs - workers) / jobs * 1.25 - 0.05;
-    const nServ = c.ents.filter((e) => e.t !== 'house').length; d += Math.min(0.1, nServ * 0.02);
+    const nServ = c.ents.filter((e) => e && e.t !== "house").length; d += Math.min(0.1, nServ * 0.02);
     c.demandR = U.clamp(d, -1, 1);
   };
   // GrowthSystem
