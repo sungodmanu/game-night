@@ -1875,7 +1875,11 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
 /* Input: camera gestures (mouse, trackpad, touch, keyboard) and tool interactions on the map. */
 (function () {
   const M = RC.Map, U = RC.U, R = RC.R, S = RC.Sim;
-  const I = RC.Input = { tool: 'inspect', ptrs: new Map(), mode: null, keys: new Set(), enabled: false };
+  const I = RC.Input = { tool: 'inspect', ptrs: new Map(), mode: null, keys: new Set(), t0: new Map(), enabled: false };
+  const U_now = () => performance.now();
+  const CODE = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyQ: 'q', KeyE: 'e', KeyR: 'r', KeyF: 'f', KeyZ: 'z', KeyX: 'x', ArrowUp: 'arrowup', ArrowDown: 'arrowdown', ArrowLeft: 'arrowleft', ArrowRight: 'arrowright', Equal: '=', Minus: '-', NumpadAdd: '=', NumpadSubtract: '-' };
+  const MOVE = { w: 1, a: 1, s: 1, d: 1, q: 1, e: 1, r: 1, f: 1, z: 1, x: 1, arrowup: 1, arrowdown: 1, arrowleft: 1, arrowright: 1, '=': 1, '-': 1 };
+  function keyName(e) { const c = CODE[e.code]; if (c) return c; const k = (e.key || '').toLowerCase(); return k === '+' ? '=' : k === '_' ? '-' : k; }
   const GW = M.GW;
   I.init = function (el) {
     I.el = el;
@@ -1889,9 +1893,19 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     el.addEventListener('gesturestart', gStart, { passive: false });
     el.addEventListener('gesturechange', gChange, { passive: false });
     el.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
-    window.addEventListener('keydown', (e) => { if (/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; I.keys.add(e.key.toLowerCase()); onKey(e); });
-    window.addEventListener('keyup', (e) => I.keys.delete(e.key.toLowerCase()));
-    window.addEventListener('blur', () => I.keys.clear());
+    // Keyboard: track held keys by physical position (e.code, layout independent) with a timestamp each, and
+    // integrate camera motion from real elapsed time. Motion is applied both on every frame and at keyup, so a
+    // press is never lost when frames are slow or stalled (software GL / no GPU at 1440p can drop to <2 fps).
+    window.addEventListener('keydown', (e) => {
+      if (/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
+      const k = keyName(e);
+      if (k && !e.ctrlKey && !e.metaKey && !e.altKey) { if (MOVE[k] && !I.keys.has(k)) I.t0.set(k, U_now()); I.keys.add(k); if (MOVE[k]) e.preventDefault(); }
+      onKey(e);
+    });
+    window.addEventListener('keyup', (e) => { const k = keyName(e); if (k && I.keys.has(k)) { integrate(U_now()); I.keys.delete(k); I.t0.delete(k); } });
+    const clear = () => { I.keys.clear(); I.t0.clear(); };
+    window.addEventListener('blur', clear);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
   };
   const rig = () => R.rig;
   function snapPan(anchor, cx, cy) {
@@ -1968,13 +1982,23 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     if (map[k]) RC.UI.setTool(map[k]);
     if (k === ' ') { e.preventDefault(); RC.UI.togglePause(); }
   }
+  // Apply held-key motion for the real time elapsed since each key's last integration (capped per step).
+  function integrate(now) {
+    if (!I.enabled || !I.keys.size) return; const g = rig(), K = I.keys;
+    for (const k of K) {
+      if (!MOVE[k]) continue; const t = I.t0.get(k); if (t === undefined) { I.t0.set(k, now); continue; }
+      const dt = Math.min(0.5, Math.max(0, (now - t) / 1000)); I.t0.set(k, now); if (!dt) continue;
+      const sp = g.gdist * 0.9 * dt; let fx = 0, fz = 0;
+      if (k === 'w' || k === 'arrowup') fz = -1; else if (k === 's' || k === 'arrowdown') fz = 1; else if (k === 'a' || k === 'arrowleft') fx = -1; else if (k === 'd' || k === 'arrowright') fx = 1;
+      if (fx || fz) { const c = Math.cos(g.gyaw), s = Math.sin(g.gyaw); g.gx += (fx * c + fz * s) * sp; g.gz += (-fx * s + fz * c) * sp; }
+      else if (k === 'q') g.gyaw += 1.4 * dt; else if (k === 'e') g.gyaw -= 1.4 * dt;
+      else if (k === 'r') g.gpitch += 0.9 * dt; else if (k === 'f') g.gpitch -= 0.9 * dt;
+      else if (k === '=' || k === 'z') g.gdist *= Math.exp(-1.6 * dt); else if (k === '-' || k === 'x') g.gdist *= Math.exp(1.6 * dt);
+    }
+    if (R.clampRig) R.clampRig(g);
+  }
   I.update = function (dt) {
-    if (!I.enabled) return; const g = rig(), K = I.keys; const sp = g.gdist * 0.9 * dt;
-    let fx = 0, fz = 0; if (K.has('w') || K.has('arrowup')) fz -= 1; if (K.has('s') || K.has('arrowdown')) fz += 1; if (K.has('a') || K.has('arrowleft')) fx -= 1; if (K.has('d') || K.has('arrowright')) fx += 1;
-    if (fx || fz) { const c = Math.cos(g.gyaw), s = Math.sin(g.gyaw); g.gx += (fx * c + fz * s) * sp; g.gz += (-fx * s + fz * c) * sp; }
-    if (K.has('q')) g.gyaw += 1.4 * dt; if (K.has('e')) g.gyaw -= 1.4 * dt;
-    if (K.has('r')) g.gpitch += 0.9 * dt; if (K.has('f')) g.gpitch -= 0.9 * dt;
-    if (K.has('=') || K.has('+') || K.has('z')) g.gdist *= Math.exp(-1.6 * dt); if (K.has('-') || K.has('_') || K.has('x')) g.gdist *= Math.exp(1.6 * dt);
+    if (!I.enabled) return; integrate(U_now()); const g = rig();
     if (I.tiltHold) g.gpitch += I.tiltHold * 0.9 * dt;
   };
 })();
