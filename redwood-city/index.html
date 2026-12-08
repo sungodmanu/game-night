@@ -129,6 +129,23 @@ button { font: inherit; color: inherit; }
   .slots { max-height: 30vh; }
 }
 @media (min-width: 760px) and (max-width: 1100px) { .s-name { display: none; } #stats { left: 180px; } }
+
+/* M2: roadmap, budget, traffic legend */
+.roadmap { display: grid; gap: 10px; }
+.rm-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pill { flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.1); color: #c9d3d8; border: 1px solid var(--line); white-space: nowrap; }
+.pill.ok { background: rgba(80, 190, 120, .22); color: #bff0cf; border-color: rgba(80, 190, 120, .55); }
+.pill.mid { background: rgba(233, 180, 90, .2); color: #ffe2ad; border-color: rgba(233, 180, 90, .6); }
+.tax { display: grid; gap: 8px; margin: 6px 0 12px; }
+.tax-row { display: grid; grid-template-columns: 1fr 48px 52px 48px; grid-template-areas: "l dn v up" "inc inc inc inc"; align-items: center; gap: 4px 8px; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
+.tax-row .tx-l { grid-area: l; display: flex; flex-direction: column; } .tax-row .tx-l small { color: var(--muted); font-size: 11.5px; }
+.tax-row .btn.tx { min-width: 48px; min-height: 48px; padding: 0; font-size: 22px; }
+.tax-row .tx-v { text-align: center; font-size: 17px; } .tax-row .tx-inc { grid-area: inc; color: #cfe8d6; font-size: 12px; }
+.tax-row #tax-r-dn, .tax-row #tax-c-dn, .tax-row #tax-i-dn { grid-area: dn; } .tax-row #tax-r-up, .tax-row #tax-c-up, .tax-row #tax-i-up { grid-area: up; } .tax-row .tx-v { grid-area: v; }
+.ledger { width: 100%; border-collapse: collapse; font-size: 12.5px; } .ledger th, .ledger td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); } .ledger td:first-child, .ledger th:first-child { text-align: left; } .ledger .neg { color: #ff9b8f; }
+#legend { position: fixed; z-index: 19; left: 50%; transform: translateX(-50%); bottom: calc(132px + var(--sb)); display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); font-size: 12px; color: #e8eef1; pointer-events: none; }
+#legend .lg { width: 14px; height: 6px; border-radius: 3px; display: inline-block; margin-left: 6px; } #legend .g { background: #36c46a; } #legend .a { background: #f2b134; } #legend .r { background: #e5483b; }
+.tool.toggle.on { background: rgba(90, 170, 233, .22); border-color: rgba(90, 170, 233, .75); }
 </style>
 </head>
 <body class="at-title">
@@ -140,9 +157,10 @@ button { font: inherit; color: inherit; }
     <span class="s-item"><small>Time</small><b id="sDay">Day 1</b></span>
     <span class="s-item"><small>Residents</small><b id="sPop">0</b></span>
     <span class="s-item"><small>Funds</small><b id="sMoney">$0</b></span>
-    <span class="s-demand" title="Demand: residential (C and I arrive in milestone 2)"><span class="bar"><i id="dR"></i></span><span class="bar off"><i style="height:30%"></i></span><span class="bar off"><i style="height:20%"></i></span><em>R C I</em></span>
+    <span class="s-demand" title="Demand: homes (R), shops (C), industry (I)"><span class="bar"><i id="dR"></i></span><span class="bar"><i id="dC"></i></span><span class="bar"><i id="dI"></i></span><em>R C I</em></span>
   </div>
   <div id="hint" class="hidden"></div>
+  <div id="legend" class="hidden" aria-label="Traffic legend"><i class="lg g"></i>Flowing<i class="lg a"></i>Busy<i class="lg r"></i>Jammed</div>
   <div id="campad"><button id="compass" class="cam-btn" type="button" aria-label="Face north"></button><button id="tiltUp" class="cam-btn" type="button" aria-label="Tilt up"></button><button id="tiltDn" class="cam-btn" type="button" aria-label="Tilt down"></button></div>
   <div id="toolbar" role="toolbar" aria-label="Build tools"></div>
   <div id="info" class="hidden" role="dialog" aria-live="polite"><button id="infoClose" type="button" aria-label="Close"></button><div id="infoK" class="kicker"></div><h3 id="infoT"></h3><p id="infoB"></p></div>
@@ -323,13 +341,14 @@ RC.DATA = {"frame":{"lat0":37.4866,"lon0":-122.229,"C":16,"minX":-5536,"minZ":-6
     // synchronous attempt first (works during pagehide), IndexedDB if localStorage is full or unavailable
     saveCity(id, str) {
       if (lsSet(K.city(id), str)) { S.lastBackend = 'localStorage'; idbDel(K.city(id)); return Promise.resolve('localStorage'); }
-      lsSet(K.city(id), '@idb');
+      // localStorage is full: drop the stale copy first so a later load can't pick up an old city, then leave a marker
+      lsDel(K.city(id)); lsSet(K.city(id), '@idb');
       return idbPut(K.city(id), str).then((ok) => { S.lastBackend = ok ? 'indexedDB' : 'failed'; return S.lastBackend; });
     },
     async loadCity(id) {
       const v = lsGet(K.city(id));
       if (v && v !== '@idb') return v;
-      return await idbGet(K.city(id));
+      return await idbGet(K.city(id)); // marker, or the marker itself could not be written (quota) -> IndexedDB copy
     },
     deleteCity(id) { lsDel(K.city(id)); idbDel(K.city(id)); const ix = S.index(); ix.slots = ix.slots.filter((s) => s.id !== id); S.writeIndex(ix); },
     upsertSlot(meta) { const ix = S.index(); const k = ix.slots.findIndex((s) => s.id === meta.id); if (k >= 0) ix.slots[k] = Object.assign(ix.slots[k], meta); else ix.slots.push(meta); S.writeIndex(ix); }
@@ -343,11 +362,14 @@ RC.DATA = {"frame":{"lat0":37.4866,"lon0":-122.229,"C":16,"minX":-5536,"minZ":-6
  * City simulation (ECS-ish). Components live in flat typed arrays indexed by cell; entities (buildings/services)
  * live in a dense list with a cell->entity occupancy grid. Systems run on a fixed tick:
  *   NetworkSystem (road connectivity) -> AccessSystem (lot road access) -> DemandSystem -> GrowthSystem -> EconomySystem -> ClockSystem
- * M1 keeps every system simple but the seams are where traffic, utilities, services and land value plug in later.
+ *   + TrafficSystem (M2): multi-source BFS over the road graph from workplaces and shops; every building's trips walk
+ *     the parent pointers so each road cell gets a load; load / capacity = congestion.
+ * M2 adds commercial + industrial zones, jobs/goods balance, R/C/I demand, per-zone taxes and a money ledger.
  */
 (function () {
   const M = RC.Map, U = RC.U, N = M.N, GW = M.GW, GH = M.GH, FL = M.FL;
-  const ZONE = { NONE: 0, RL: 1, RM: 2 };
+  const ZONE = { NONE: 0, RL: 1, RM: 2, C: 3, I: 4 };
+  const KIND = { 1: 'r', 2: 'r', 3: 'c', 4: 'i' };
   const SERVICES = {
     park: { name: 'Park', w: 2, h: 2, cost: 3500, upkeep: 40, radius: 320, lv: 0.16, icon: '🌳' },
     school: { name: 'Elementary School', w: 3, h: 3, cost: 25000, upkeep: 300, radius: 900, lv: 0.10, icon: '🏫' },
@@ -356,21 +378,35 @@ RC.DATA = {"frame":{"lat0":37.4866,"lon0":-122.229,"C":16,"minX":-5536,"minZ":-6
   };
   const COST = { road: 120, refund: 0.5 };
   const POP = { 1: [0, 3, 5, 7], 2: [0, 14, 28, 46] };
-  const DOWNTOWN_JOBS = 24000; // Downtown + Sequoia Station + county offices (fixed in M1; commercial/industrial zones add jobs in M2)
+  const JOBS = { 3: [0, 6, 16, 36], 4: [0, 10, 24, 44] };
+  const TAX = { r: 9, c: 9, i: 9, min: 0, max: 20 };
+  // per resident / per job, per day, per 1% tax. At 9%: residents pay $4.23/day (M1 paid $4.20 flat).
+  const TAXBASE = { r: 0.47, c: 0.62, i: 0.55 };
+  const CAP = { player: 160, street: 260 }; // trips per day a road cell carries before it jams
+  const START_MONEY = 150000;
+  const DOWNTOWN_JOBS = 24000; // Downtown + Sequoia Station + county offices (fixed); commercial/industrial zones add jobs on top
   const CONFIG = { dayLength: 150, tick: 0.5 }; // seconds per game day at 1x; sim tick (real s at 1x)
 
   function newCity(opts) {
     return {
-      v: 1, id: opts.id, name: opts.name || 'Redwood City', mayor: opts.mayor || 'Mayor', sandbox: !!opts.sandbox,
-      created: Date.now(), day: 0.33, money: opts.sandbox ? 0 : 150000, speed: 1,
+      v: 2, id: opts.id, name: opts.name || 'Redwood City', mayor: opts.mayor || 'Mayor', sandbox: !!opts.sandbox,
+      created: Date.now(), day: 0.33, money: opts.sandbox ? 0 : START_MONEY, speed: 1,
       road: new Uint8Array(N), zone: new Uint8Array(N), occ: new Int32Array(N),
-      ents: [], free: [], pop: 0, demandR: 0.8, stats: { builtRoads: 0, income: 0, upkeep: 0, lastDay: 0 },
+      ents: [], free: [], pop: 0, jobsC: 0, jobsI: 0, demandR: 0.8, demandC: 0.2, demandI: 0.2, goods: 1,
+      tax: { r: TAX.r, c: TAX.c, i: TAX.i },
+      ledger: { start: opts.sandbox ? 0 : START_MONEY, income: 0, upkeep: 0, build: 0, refund: 0 },
+      month: { incR: 0, incC: 0, incI: 0, upkeep: 0, build: 0 }, history: [],
+      traffic: { trips: 0, avg: 0, jams: 0, max: 0, noRoute: 0 },
+      stats: { builtRoads: 0, income: 0, upkeep: 0, lastDay: 0, incR: 0, incC: 0, incI: 0 },
       dirty: { roads: true, zones: true, blds: true }, rev: 0
     };
   }
-  const S = RC.Sim = { ZONE, SERVICES, COST, POP, DOWNTOWN_JOBS, CONFIG, city: null, conn: new Uint8Array(N), access: new Uint8Array(N), roadNear: new Uint8Array(N) };
+  const BS = 8, BW = Math.ceil(GW / BS), BH = Math.ceil(GH / BS); // pollution blocks (128 m)
+  const S = RC.Sim = { ZONE, KIND, SERVICES, COST, POP, JOBS, TAX, TAXBASE, CAP, START_MONEY, DOWNTOWN_JOBS, CONFIG, city: null, conn: new Uint8Array(N), access: new Uint8Array(N), roadNear: new Uint8Array(N),
+    load: new Float32Array(N), nextJ: new Int32Array(N), nextS: new Int32Array(N), poll: new Float32Array(BW * BH), trafficRev: -1, ticks: 0 };
+  S.isZoneRes = (z) => z === 1 || z === 2;
 
-  S.start = function (city) { S.city = city; S.zoneList = []; for (let q = 0; q < N; q++) if (city.zone[q]) S.zoneList.push(q); S.recomputeNetwork(); S.recount(); S.acc = 0; };
+  S.start = function (city, keepClock) { S.city = city; S.zoneList = []; for (let q = 0; q < N; q++) if (city.zone[q]) S.zoneList.push(q); S.recomputeNetwork(); S.recount(); if (!keepClock) { S.acc = 0; S.ticks = 0; } S.updateDemand(); S.updateTraffic(); };
 
   // ---------- queries ----------
   S.isRoad = (q) => q >= 0 && (S.city.road[q] === 1 || (M.flg[q] & FL.ROAD) !== 0);
@@ -406,7 +442,7 @@ RC.DATA = {"frame":{"lat0":37.4866,"lon0":-122.229,"C":16,"minX":-5536,"minZ":-6
     h = 0; t = 0;
     for (let q = 0; q < N; q++) if (c.road[q] && conn[q] || ((M.flg[q] & FL.ROAD) && !(M.flg[q] & FL.LOCK))) { acc[q] = 0; qu[t++] = q; }
     bfs8(acc, qu, h, t, 3);
-    c.dirty.roads = true; c.rev++;
+    c.dirty.roads = true; c.rev++; S.netRev = (S.netRev || 0) + 1;
   };
   function bfs8(d, qu, h, t, cap) {
     while (h < t) {
@@ -432,6 +468,8 @@ RC.DATA = {"frame":{"lat0":37.4866,"lon0":-122.229,"C":16,"minX":-5536,"minZ":-6
     const cov = S.coverage(q);
     v += Math.min(0.3, cov.park * SERVICES.park.lv) + (cov.school ? SERVICES.school.lv : 0);
     if (cov.powerNear) v += SERVICES.power.lv;
+    v -= S.pollutionAt(q);
+    const e = S.ent(q); if (e && e.t === 'house' && e.road >= 0 && S.city.traffic.trips) { const cg = S.congAt(e.road); if (cg > 1) v -= Math.min(0.08, (cg - 1) * 0.08); }
     return U.clamp(v, 0, 1);
   };
   S.coverage = function (q) {
@@ -445,13 +483,37 @@ RC.DATA = {"frame":{"lat0":37.4866,"lon0":-122.229,"C":16,"minX":-5536,"minZ":-6
     return out;
   };
 
-  // DemandSystem
-  S.updateDemand = function () {
-    const c = S.city; const workers = c.pop * 0.55; const jobs = DOWNTOWN_JOBS;
-    let d = (jobs - workers) / jobs * 1.25 - 0.05;
-    const nServ = c.ents.filter((e) => e && e.t !== "house").length; d += Math.min(0.1, nServ * 0.02);
-    c.demandR = U.clamp(d, -1, 1);
+  // Pollution from industry: per 128 m block, spread over the 3x3 neighbourhood. Lowers land value (mostly for homes).
+  S.pollutionAt = function (q) {
+    const bi = ((q % GW) / BS) | 0, bj = (((q / GW) | 0) / BS) | 0; let p = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const i = bi + di, j = bj + dj; if (i < 0 || j < 0 || i >= BW || j >= BH) continue; p += S.poll[j * BW + i] * (di || dj ? 0.5 : 1); }
+    return Math.min(0.25, p * 0.004);
   };
+  // DemandSystem: R from jobs vs workers; C from shoppers + goods; I from goods needed by shops + port exports. Taxes and traffic push back.
+  S.economyNumbers = function () {
+    const c = S.city, workers = c.pop * 0.55, jobsLocal = c.jobsC + c.jobsI, jobsTotal = DOWNTOWN_JOBS + jobsLocal;
+    const shopNeed = 20 + c.pop * 0.14;            // retail jobs the residents can support
+    const goodsNeed = c.jobsC * 0.8;               // goods shops sell per day
+    const goodsMade = c.jobsI * 1.0;               // goods industry makes per day
+    const exportNeed = 40;                         // the port and freeway always take some goods
+    const indNeed = goodsNeed + exportNeed;
+    const goods = goodsNeed > 0 ? Math.min(2, (goodsMade + 20) / goodsNeed) : 1;
+    const labour = (workers * 0.5 + 60) / (jobsLocal + 1); // up to half the workforce works locally (+ commuters from nearby)
+    return { workers, jobsLocal, jobsTotal, shopNeed, goodsNeed, goodsMade, indNeed, goods, labour };
+  };
+  S.updateDemand = function () {
+    const c = S.city, n = S.economyNumbers(), tx = c.tax || TAX;
+    const open = n.jobsLocal + DOWNTOWN_JOBS * 0.25; // a quarter of downtown jobs are open to our residents; local shops/industry add more
+    let d = (open - n.workers) / open * 1.1 - 0.05;
+    let nServ = 0; for (const e of c.ents) if (e && e.t !== 'house') nServ++; d += Math.min(0.1, nServ * 0.02);
+    d -= (tx.r - TAX.r) * 0.04; if (c.traffic.avg > 0.8) d -= Math.min(0.3, (c.traffic.avg - 0.8) * 0.3);
+    let dc = (n.shopNeed - c.jobsC) / Math.max(40, n.shopNeed) - (tx.c - TAX.c) * 0.04;
+    let di = (n.indNeed - c.jobsI) / Math.max(40, n.indNeed) - (tx.i - TAX.i) * 0.04;
+    if (n.labour < 1) { dc -= (1 - n.labour) * 0.8; di -= (1 - n.labour) * 0.8; }
+    if (c.jobsC > 40 && n.goods < 0.5) dc -= 0.2;
+    c.demandR = U.clamp(d, -1, 1); c.demandC = U.clamp(dc, -1, 1); c.demandI = U.clamp(di, -1, 1); c.goods = n.goods;
+  };
+  S.demandOf = (z) => { const c = S.city, k = KIND[z]; return k === 'r' ? c.demandR : k === 'c' ? c.demandC : c.demandI; };
   // GrowthSystem
   S.growthTick = function (rand) {
     const c = S.city, L = S.zoneList; if (!L.length) return;
@@ -461,21 +523,36 @@ RC.DATA = {"frame":{"lat0":37.4866,"lon0":-122.229,"C":16,"minX":-5536,"minZ":-6
       const e = S.ent(q);
       if (!e) {
         if (c.road[q] || M.why[q] || !S.hasAccess(q)) continue;
-        if (c.demandR > 0 && rand() < 0.10 + 0.25 * c.demandR) S.spawnHouse(q, z, rand);
+        const dm = S.demandOf(z); if (dm > 0 && rand() < 0.10 + 0.25 * dm) S.spawnHouse(q, z, rand);
       } else if (e.t === 'house') {
         e.age += 1;
         if (!S.hasAccess(q)) continue;
-        if (e.lvl < 3 && e.age > 6 + e.lvl * 8 && rand() < 0.06) {
-          const lv = S.landValue(q);
-          if (e.lvl === 1 && lv >= 0.34) S.setLevel(e, 2);
-          else if (e.lvl === 2 && lv >= 0.5) { const cov = S.coverage(q); if (cov.school && cov.power && cov.water) S.setLevel(e, 3); }
-        }
+        if (e.lvl < 3 && e.age > 6 + e.lvl * 8 && rand() < 0.06 && S.canLevel(e)) S.setLevel(e, e.lvl + 1);
       }
     }
+  };
+  // Level-up rules per zone kind (power/water are placeholders: coverage radius only, no networks yet)
+  S.canLevel = function (e) { return !S.levelNeeds(e).length; };
+  S.levelNeeds = function (e) {
+    const q = e.cell, k = KIND[e.z], c = S.city, need = []; if (e.lvl >= 3) return need;
+    const lv = S.landValue(q);
+    if (k === 'r') {
+      if (e.lvl === 1) { if (lv < 0.34) need.push('higher land value (parks, schools, views)'); }
+      else { const cov = S.coverage(q); if (lv < 0.5) need.push('higher land value'); if (!cov.school) need.push('a school nearby'); if (!cov.power) need.push('power plant coverage'); if (!cov.water) need.push('water tower coverage'); }
+    } else if (k === 'c') {
+      if (e.lvl === 1) { if (lv < 0.30) need.push('higher land value'); if (c.goods < 0.5) need.push('more goods from industry'); }
+      else { const cov = S.coverage(q); if (lv < 0.42) need.push('higher land value'); if (c.goods < 0.8) need.push('more goods from industry'); if (!cov.power) need.push('power plant coverage'); if (!cov.water) need.push('water tower coverage'); if (e.road >= 0 && S.congAt(e.road) > 1.2) need.push('less traffic on its street'); }
+    } else {
+      if (e.lvl === 1) { if (c.demandI < -0.2) need.push('more demand for industry'); }
+      else { const cov = S.coverage(q); if (!cov.power) need.push('power plant coverage'); if (!cov.water) need.push('water tower coverage'); }
+    }
+    if (e.noRoute) need.push('a road route to jobs');
+    return need;
   };
   S.whyNotGrow = function (e) {
     const q = e.cell; if (!S.hasAccess(q)) return 'No road connection to the city network';
     if (e.lvl === 3) return 'Fully grown';
+    if (KIND[e.z] !== 'r') { const nd = S.levelNeeds(e); return nd.length ? 'Needs ' + nd.join(', ') : 'Growing…'; }
     const lv = S.landValue(q);
     if (e.lvl === 1) return lv >= 0.34 ? 'Growing…' : 'Needs higher land value (parks, schools, views)';
     const cov = S.coverage(q); const need = [];
@@ -499,13 +576,78 @@ RC.DATA = {"frame":{"lat0":37.4866,"lon0":-122.229,"C":16,"minX":-5536,"minZ":-6
   };
   S.spawnHouse = function (q, z, rand) {
     const [x, zz] = M.center(q);
-    return S.addEnt({ t: 'house', z, lvl: 1, cell: q, cells: [q], x, zz, rot: faceRoad(q), v: (rand() * 4) | 0, age: 0 });
+    return S.addEnt({ t: 'house', z, lvl: 1, cell: q, cells: [q], x, zz, rot: faceRoad(q), v: (rand() * 4) | 0, age: 0, road: -2 });
   };
   S.setLevel = function (e, l) { e.lvl = l; e.age = 0; S.city.dirty.blds = true; S.city.rev++; RC.events.emit('grow', e); };
-  S.recount = function () { const c = S.city; let p = 0; c.ents = c.ents || []; for (const e of c.ents) if (e && e.t === 'house') p += POP[e.z][e.lvl]; c.pop = p; };
+  S.recount = function () {
+    const c = S.city; let p = 0, jc = 0, ji = 0; c.ents = c.ents || []; S.poll.fill(0);
+    for (const e of c.ents) {
+      if (!e || e.t !== 'house') continue;
+      if (e.z <= 2) p += POP[e.z][e.lvl]; else if (e.z === 3) jc += JOBS[3][e.lvl];
+      else { const j = JOBS[4][e.lvl]; ji += j; const q = e.cell; S.poll[((((q / GW) | 0) / BS) | 0) * BW + (((q % GW) / BS) | 0)] += j; }
+    }
+    c.pop = p; c.jobsC = jc; c.jobsI = ji;
+  };
+  S.unitsOf = (e) => (e.z <= 2 ? POP[e.z][e.lvl] : JOBS[e.z][e.lvl]);
+
+  // ---------- TrafficSystem ----------
+  const BIG = 0xffff, distJ = new Uint16Array(N), distS = new Uint16Array(N), Q = new Int32Array(N);
+  const passable = (q) => S.city.road[q] === 1 || (M.flg[q] & FL.ROAD) !== 0;
+  S.roadFor = function (e) { // nearest passable road cell to a building (within 3), cached until roads change
+    if (e.road !== undefined && e.road !== -2 && e.roadRev === S.netRev) return e.road;
+    let best = -1, bd = 99; const i0 = e.cell % GW, j0 = (e.cell / GW) | 0;
+    for (let r = 1; r <= 3 && best < 0; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const i = i0 + di, j = j0 + dj; if (i < 0 || j < 0 || i >= GW || j >= GH) continue;
+      const q = j * GW + i; if (!passable(q) || !(S.conn[q] || (M.flg[q] & FL.ROAD))) continue; const d = Math.abs(di) + Math.abs(dj); if (d < bd) { bd = d; best = q; }
+    }
+    e.road = best; e.roadRev = S.netRev; return best;
+  };
+  function bfsRoads(seeds, dist, next) {
+    dist.fill(BIG); let h = 0, t = 0;
+    for (const q of seeds) if (dist[q] === BIG) { dist[q] = 0; next[q] = -1; Q[t++] = q; }
+    while (h < t) {
+      const q = Q[h++], i = q % GW, dv = dist[q] + 1; if (dv >= BIG) continue;
+      const nb0 = i > 0 ? q - 1 : -1, nb1 = i < GW - 1 ? q + 1 : -1, nb2 = q - GW, nb3 = q + GW;
+      for (const r of [nb0, nb1, nb2, nb3]) if (r >= 0 && r < N && dist[r] === BIG && passable(r)) { dist[r] = dv; next[r] = q; Q[t++] = r; }
+    }
+  }
+  S.cap = (q) => (S.city.road[q] ? CAP.player : CAP.street);
+  S.congAt = (q) => (q >= 0 ? S.load[q] / S.cap(q) : 0);
+  S.downtownSeeds = null;
+  S.updateTraffic = function () {
+    const c = S.city; if (!c) return;
+    if (!S.downtownSeeds) { S.downtownSeeds = []; for (let q = 0; q < N; q++) if ((M.flg[q] & FL.LOCK) && (M.flg[q] & FL.ROAD)) S.downtownSeeds.push(q); }
+    const jobsSeeds = S.downtownSeeds.slice(), shopSeeds = S.downtownSeeds.slice(), res = [], ind = [];
+    for (const e of c.ents) {
+      if (!e || e.t !== 'house') continue; const r = S.roadFor(e); e.noRoute = false; if (r < 0) continue;
+      if (e.z >= 3) jobsSeeds.push(r); if (e.z === 3) shopSeeds.push(r); if (e.z <= 2) res.push(e); else if (e.z === 4) ind.push(e);
+    }
+    bfsRoads(jobsSeeds, distJ, S.nextJ); bfsRoads(shopSeeds, distS, S.nextS);
+    const L = S.load; L.fill(0); let trips = 0, noRoute = 0;
+    const walk = (q, next, dist, amt) => { if (dist[q] === BIG) return false; let k = 0; while (q >= 0 && k++ < 900) { L[q] += amt; q = next[q]; } return true; };
+    for (const e of res) {
+      const u = POP[e.z][e.lvl]; const r = e.road;
+      const okJ = walk(r, S.nextJ, distJ, u * 0.55 * 2); const okS = walk(r, S.nextS, distS, u * 0.25 * 2);
+      if (!okJ) { e.noRoute = true; noRoute++; } trips += (okJ ? u * 0.55 * 2 : 0) + (okS ? u * 0.25 * 2 : 0);
+    }
+    for (const e of ind) { const amt = JOBS[4][e.lvl] * 0.3; if (walk(e.road, S.nextS, distS, amt)) trips += amt; }
+    let sum = 0, n = 0, jams = 0, mx = 0;
+    for (let q = 0; q < N; q++) { if (!L[q]) continue; const cg = L[q] / S.cap(q); sum += cg; n++; if (cg > 1) jams++; if (cg > mx) mx = cg; }
+    c.traffic = { trips: Math.round(trips), avg: n ? sum / n : 0, jams, max: mx, noRoute, cells: n };
+    S.trafficRev = c.rev;
+  };
+  // a commuter route for the vehicle renderer: from a random home along the jobs (or shops) field
+  S.sampleRoute = function (rand) {
+    const c = S.city; if (!c) return null; const homes = []; for (const e of c.ents) if (e && e.t === 'house' && e.road >= 0 && !e.noRoute) homes.push(e);
+    if (!homes.length) return null; const e = homes[(rand() * homes.length) | 0]; const shop = rand() < 0.3; const next = shop ? S.nextS : S.nextJ, dist = shop ? distS : distJ;
+    let q = e.road; if (dist[q] === BIG) return null; const out = []; let k = 0; while (q >= 0 && k++ < 400) { out.push(q); q = next[q]; }
+    return out.length > 1 ? out : null;
+  };
 
   // ---------- player actions ----------
-  S.spend = function (amt) { const c = S.city; if (c.sandbox) return true; if (c.money < amt) return false; c.money -= amt; return true; };
+  S.spend = function (amt) { const c = S.city; if (c.sandbox) return true; if (c.money < amt) return false; c.money -= amt; c.ledger.build += amt; c.month.build += amt; return true; };
+  S.ledgerBalance = function () { const L = S.city.ledger; return L.start + L.income - L.upkeep - L.build + L.refund; };
+  S.setTax = function (k, v) { const c = S.city; if (!(k in c.tax)) return false; c.tax[k] = U.clamp(Math.round(v), TAX.min, TAX.max); S.updateDemand(); return true; };
   S.placeRoads = function (cells) {
     const c = S.city; const todo = [];
     for (const q of cells) { if (q < 0) return { ok: false, msg: 'Off the map' }; if (c.road[q] || (M.flg[q] & FL.ROAD)) continue; const w = S.canRoad(q); if (w) return { ok: false, msg: w, cell: q }; todo.push(q); }
@@ -539,7 +681,7 @@ RC.DATA = {"frame":{"lat0":37.4866,"lon0":-122.229,"C":16,"minX":-5536,"minZ":-6
       if (M.flg[q] & (FL.LOCK | FL.ROAD | FL.HWY)) locked++;
     }
     if (!n) return { ok: false, msg: locked ? 'Downtown and existing streets are protected — you can only bulldoze what you built' : 'Nothing you built is here' };
-    if (!c.sandbox) c.money += refund;
+    if (!c.sandbox) { c.money += refund; c.ledger.refund += refund; }
     if (roads) S.recomputeNetwork();
     S.rebuildZoneList(); c.dirty.zones = true; c.rev++; S.recount();
     return { ok: true, n, refund };
@@ -576,36 +718,56 @@ RC.DATA = {"frame":{"lat0":37.4866,"lon0":-122.229,"C":16,"minX":-5536,"minZ":-6
     const prevDay = Math.floor(c.day);
     c.day += sdt / CONFIG.dayLength;
     S.acc += sdt;
-    while (S.acc >= CONFIG.tick) { S.acc -= CONFIG.tick; S.updateDemand(); S.growthTick(rand); S.recount(); }
-    if (Math.floor(c.day) !== prevDay) S.endOfDay();
+    while (S.acc >= CONFIG.tick) { S.acc -= CONFIG.tick; S.updateDemand(); S.growthTick(rand); S.recount(); if (++S.ticks % 6 === 0 && S.trafficRev !== c.rev) S.updateTraffic(); }
+    for (let d = prevDay + 1; d <= Math.floor(c.day); d++) S.endOfDay();
   };
   S.endOfDay = function () {
     const c = S.city; let up = 0; let roadCells = 0;
     for (let q = 0; q < N; q++) roadCells += c.road[q];
     up += roadCells * 0.6; for (const e of c.ents) if (e && e.t !== 'house') up += SERVICES[e.t].upkeep;
-    const inc = c.pop * 4.2;
-    c.stats.income = inc; c.stats.upkeep = up;
-    if (!c.sandbox) c.money += inc - up;
+    const tx = c.tax, incR = c.pop * TAXBASE.r * tx.r, incC = c.jobsC * TAXBASE.c * tx.c, incI = c.jobsI * TAXBASE.i * tx.i, inc = incR + incC + incI;
+    Object.assign(c.stats, { income: inc, upkeep: up, incR, incC, incI, lastDay: Math.floor(c.day) });
+    const m = c.month; m.incR += incR; m.incC += incC; m.incI += incI; m.upkeep += up;
+    if (!c.sandbox) { c.money += inc - up; c.ledger.income += inc; c.ledger.upkeep += up; }
+    if (Math.floor(c.day) % 30 === 0) { // month closes
+      c.history.push({ m: Math.floor(c.day) / 30, incR: Math.round(m.incR), incC: Math.round(m.incC), incI: Math.round(m.incI), upkeep: Math.round(m.upkeep), build: Math.round(m.build), net: Math.round(m.incR + m.incC + m.incI - m.upkeep - m.build), money: Math.round(c.money), pop: c.pop, jobs: c.jobsC + c.jobsI });
+      if (c.history.length > 24) c.history.shift(); c.month = { incR: 0, incC: 0, incI: 0, upkeep: 0, build: 0 };
+    }
     RC.events.emit('day', c);
   };
   S.hour = () => ((S.city ? S.city.day : 0.4) % 1) * 24;
 
-  // ---------- save format (v1) ----------
+  // ---------- save format (v2; reads v1) ----------
+  const r2 = (v) => Math.round(v * 100) / 100;
   S.serialize = function () {
     const c = S.city; const ents = [];
     for (const e of c.ents) if (e) ents.push(e.t === 'house' ? ['h', e.cell, e.z, e.lvl, e.rot, e.v, e.age] : [e.t, e.cell, e.rot, e.age]);
-    return JSON.stringify({ v: 1, game: 'redwood-city', id: c.id, name: c.name, mayor: c.mayor, sandbox: c.sandbox, created: c.created, saved: Date.now(),
-      day: +c.day.toFixed(4), money: Math.round(c.money), speed: c.speed, pop: c.pop, grid: [M.GW, M.GH], road: U.rleEncode(c.road), zone: U.rleEncode(c.zone), ents, stats: c.stats });
+    const L = c.ledger, led = { start: r2(L.start), income: r2(L.income), upkeep: r2(L.upkeep), build: r2(L.build), refund: r2(L.refund) };
+    return JSON.stringify({ v: 2, game: 'redwood-city', id: c.id, name: c.name, mayor: c.mayor, sandbox: c.sandbox, created: c.created, saved: Date.now(),
+      day: +c.day.toFixed(4), money: r2(c.money), speed: c.speed, pop: c.pop, grid: [M.GW, M.GH], road: U.rleEncode(c.road), zone: U.rleEncode(c.zone), ents, stats: c.stats,
+      tax: c.tax, ledger: led, month: c.month, history: c.history, acc: +(S.acc || 0).toFixed(4), ticks: S.ticks || 0 });
   };
   S.deserialize = function (str) {
-    const o = JSON.parse(str); if (!o || o.v !== 1 || o.game !== 'redwood-city') throw new Error('Unknown save format');
-    if (o.grid[0] !== M.GW || o.grid[1] !== M.GH) throw new Error('Save is for a different map');
-    const c = newCity(o); c.created = o.created; c.day = o.day; c.money = o.money; c.speed = o.speed || 1; c.stats = Object.assign(c.stats, o.stats || {});
+    const o = JSON.parse(str); if (!o || (o.v !== 1 && o.v !== 2) || o.game !== 'redwood-city') throw new Error('Unknown save format');
+    if (!Array.isArray(o.grid) || o.grid[0] !== M.GW || o.grid[1] !== M.GH) throw new Error('Save is for a different map');
+    if (typeof o.road !== 'string' || typeof o.zone !== 'string' || !Array.isArray(o.ents)) throw new Error('Save file is damaged');
+    const c = newCity(o); c.created = o.created; c.day = +o.day || 0; c.money = +o.money || 0; c.speed = o.speed || 1; c.stats = Object.assign(c.stats, o.stats || {});
     c.road = U.rleDecode(o.road, N); c.zone = U.rleDecode(o.zone, N);
+    if (o.v >= 2) {
+      if (o.tax) for (const k of ['r', 'c', 'i']) if (Number.isFinite(o.tax[k])) c.tax[k] = U.clamp(o.tax[k], TAX.min, TAX.max);
+      if (o.ledger) for (const k of ['start', 'income', 'upkeep', 'build', 'refund']) c.ledger[k] = +o.ledger[k] || 0;
+      if (o.month) Object.assign(c.month, o.month); if (Array.isArray(o.history)) c.history = o.history.slice(-24);
+    }
+    if (c.sandbox) c.ledger = { start: 0, income: 0, upkeep: 0, build: 0, refund: 0 };
+    else if (Math.abs(c.ledger.start + c.ledger.income - c.ledger.upkeep - c.ledger.build + c.ledger.refund - c.money) > 1) { // M1 save or damaged ledger: re-base it on the saved balance
+      const L = c.ledger; L.start = c.money - L.income + L.upkeep + L.build - L.refund;
+    }
+    if (Number.isFinite(o.acc)) S.acc = o.acc; if (Number.isFinite(o.ticks)) S.ticks = o.ticks;
     S.city = c;
     for (const a of o.ents) {
-      if (a[0] === 'h') { const q = a[1]; const [x, zz] = M.center(q); S.addEnt({ t: 'house', cell: q, cells: [q], z: a[2], lvl: a[3], rot: a[4], v: a[5], age: a[6], x, zz }); }
-      else if (SERVICES[a[0]]) { const cells = S.footprint(a[1], a[0]); let x = 0, z = 0; for (const r of cells) { const p = M.center(r); x += p[0]; z += p[1]; } S.addEnt({ t: a[0], cell: a[1], cells, rot: a[2], age: a[3], x: x / cells.length, zz: z / cells.length }); }
+      if (!Array.isArray(a)) continue;
+      if (a[0] === 'h') { const q = a[1]; if (!(q >= 0 && q < N) || !(a[2] >= 1 && a[2] <= 4) || !(a[3] >= 1 && a[3] <= 3)) continue; const [x, zz] = M.center(q); S.addEnt({ t: 'house', cell: q, cells: [q], z: a[2], lvl: a[3], rot: a[4] | 0, v: a[5] | 0, age: a[6] | 0, x, zz, road: -2 }); }
+      else if (SERVICES[a[0]]) { const cells = S.footprint(a[1], a[0]); if (cells.some((r) => r < 0)) continue; let x = 0, z = 0; for (const r of cells) { const p = M.center(r); x += p[0]; z += p[1]; } S.addEnt({ t: a[0], cell: a[1], cells, rot: a[2], age: a[3], x: x / cells.length, zz: z / cells.length }); }
     }
     return c;
   };
@@ -1696,11 +1858,11 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
   // ---------- zones overlay ----------
   function rebuildZones() {
     const c = S.city, pos = [], cl = []; const showAll = CG.showAllZones;
-    const cRL = col('#7ed37a'), cRM = col('#2f9e5e'), cNo = col('#e0a040');
+    const cRL = col('#7ed37a'), cRM = col('#2f9e5e'), cC = col('#4f93e0'), cI = col('#d9b43c'), cNo = col('#e0a040'); const ZC = { 1: cRL, 2: cRM, 3: cC, 4: cI };
     for (const q of S.zoneList) {
       const z = c.zone[q]; if (!z) continue; const e = S.ent(q); if (e && !showAll) continue;
       const i = q % GW, j = (q / GW) | 0, x0 = M.minX + i * C + 1, z0 = M.minZ + j * C + 1, x1 = x0 + C - 2, z1 = z0 + C - 2;
-      const cc = !S.hasAccess(q) ? cNo : z === 1 ? cRL : cRM;
+      const cc = !S.hasAccess(q) ? cNo : ZC[z] || cRL;
       const pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, zz]) => [x, M.groundAt(x, zz) + 0.25, zz]);
       for (const k of [0, 3, 1, 1, 3, 2]) { pos.push(...pts[k]); cl.push(cc.r, cc.g, cc.b); }
     }
@@ -1732,6 +1894,35 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
         add(B, G.box(1.1, 2.2, 0.2, -1.5, 0, 2.75), door);
         win(-4.3, 1.7, 2.75, 1.6, 1.3); win(1.4, 1.7, 2.75, 1.6, 1.3); win(-4.3, 4.9, 2.75, 1.5, 1.2); win(-1.5, 4.9, 2.75, 1.5, 1.2); win(1.4, 4.9, 2.75, 1.5, 1.2);
       }
+    } else if (z === 3) { // commercial: corner shop -> shop strip -> office block
+      const awn = [col('#c0463a'), col('#2f6f8f'), col('#3f7a4a'), col('#c08a2a')][v % 4], glass = col('#3b5566');
+      if (lvl === 1) {
+        add(B, G.box(11, 4.4, 9, 0, 0, -1), col('#efe6d6')); add(B, G.box(11.4, 0.5, 9.4, 0, 4.4, -1), trim);
+        add(B, G.box(10, 0.3, 2.2, 0, 3.0, 4.4), awn); add(B, G.box(6, 1.2, 0.2, 0, 4.9, 3.6), awn);
+        win(-2.6, 1.5, 3.55, 4.0, 2.2); win(3.2, 1.5, 3.55, 2.4, 2.2); add(B, G.box(1.4, 2.4, 0.2, 0.9, 0, 3.55), door);
+      } else if (lvl === 2) {
+        add(B, G.box(14, 7.6, 11, 0, 0, -1), col('#e6dccb')); add(B, G.box(14.4, 0.6, 11.4, 0, 7.6, -1), trim);
+        for (let k = 0; k < 3; k++) { add(B, G.box(4.2, 0.3, 2.0, -4.6 + k * 4.6, 3.0, 5.4), [awn, col('#d8c9a8'), awn][k]); win(-4.6 + k * 4.6, 1.4, 4.55, 3.4, 2.0); win(-4.6 + k * 4.6, 5.0, 4.55, 2.6, 1.4); }
+      } else {
+        add(B, G.box(14, 22, 13, 0, 0, -1), glass); add(B, G.box(14.4, 0.8, 13.4, 0, 22, -1), col('#c9ccce')); add(B, G.box(5, 2.4, 4, 1, 22.8, -2), col('#9a9894'));
+        add(B, G.box(14.2, 3.6, 13.2, 0, 0, -1), col('#d9d4c8'));
+        for (let f = 1; f < 7; f++) { add(B, G.box(14.1, 0.3, 13.1, 0, f * 3.1 + 0.5, -1), col('#aeb6ba')); for (let k = 0; k < 4; k++) win(-5 + k * 3.33, f * 3.1 + 1.9, 5.56, 2.6, 1.8); }
+        win(0, 1.4, 5.56, 8, 2.4);
+      }
+    } else if (z === 4) { // industrial: workshop -> warehouse -> factory
+      const shed = [col('#b7b3a8'), col('#9fa7ab'), col('#c2b49a'), col('#a9a39a')][v % 4], dk = col('#4f5357');
+      if (lvl === 1) {
+        add(B, G.box(10, 5, 8, -1.5, 0, -2), shed); add(B, G.gable(10.4, 8.4, 1.6, 5), dk, G.mat4(-1.5, 0, -2)); add(B, G.box(4, 3.4, 0.2, -1.5, 0, 2.05), col('#6b6f73'));
+        add(B, G.box(2.4, 1.4, 1.4, 5, 0, 4), col('#8a6a3a')); add(B, G.box(2.4, 1.4, 1.4, 5.3, 1.4, 4), col('#9a7a4a'));
+      } else if (lvl === 2) {
+        add(B, G.box(15, 8, 12, 0, 0, -1.5), shed); add(B, G.box(15.2, 0.6, 12.2, 0, 8, -1.5), dk);
+        for (let k = 0; k < 3; k++) add(B, G.box(3.2, 4.2, 0.2, -4.6 + k * 4.6, 0, 4.55), col('#5d6266')); win(0, 6.4, 4.56, 12, 0.9);
+      } else {
+        add(B, G.box(15, 10, 13, -0.5, 0, -1.5), shed); add(B, G.box(15.2, 0.6, 13.2, -0.5, 10, -1.5), dk);
+        for (let k = 0; k < 3; k++) add(B, G.gable(5, 13, 1.8, 10.6), dk, G.mat4(-5.5 + k * 5, 0, -1.5));
+        add(B, new THREE.CylinderGeometry(0.9, 1.2, 14, 10), col('#8c4a3a'), G.mat4(5, 15, -5)); add(B, new THREE.CylinderGeometry(0.95, 0.95, 1, 10), col('#e9e6e0'), G.mat4(5, 20.5, -5));
+        add(B, G.box(3.6, 4.6, 0.2, -3, 0, 5.05), col('#5d6266')); win(2.5, 6.8, 5.05, 7, 1.2);
+      }
     } else {
       if (lvl === 1) { // townhouse row
         for (let k = 0; k < 3; k++) { const x = -4.8 + k * 4.8; add(B, G.box(4.6, 6.2, 9, x, 0, -1.5), k % 2 ? col('#f2ede4') : wall); add(B, G.gable(4.8, 9.6, 2.2, 6.2), roofC, G.mat4(x, 0, -1.5, Math.PI / 2)); add(B, G.box(1, 2.1, 0.2, x - 1, 0, 3.05), door); win(x + 1, 1.6, 3.05, 1.3, 1.2); win(x, 4.4, 3.05, 2.4, 1.2); }
@@ -1758,6 +1949,10 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
       parts.push({ g: G.box(3.6, 0.32, 5.5, 5.4, -0.14, 5.0), c: col('#b3afa7') });
       parts.push({ g: G.box(1.0, 0.32, 4.5, 0.6, -0.14, 5.4), c: col('#c8c3b8') });
       parts.push({ g: G.box(15.6, 0.7, 0.3, 0, -0.15, -7.6), c: col('#d8cdb4') });
+    } else if (z === 3) {
+      parts.push({ g: G.box(15.6, 0.3, 15.6, 0, -0.15, 0), c: col('#c9c4b9') }); parts.push({ g: G.box(15.6, 0.32, 3.0, 0, -0.14, 6.2), c: col('#ddd8cc') });
+    } else if (z === 4) {
+      parts.push({ g: G.box(15.6, 0.3, 15.6, 0, -0.15, 0), c: col('#9c968b') }); parts.push({ g: G.box(15.6, 0.7, 0.3, 0, -0.15, -7.6), c: col('#7d7f80') });
     } else {
       parts.push({ g: G.box(15.6, 0.3, 15.6, 0, -0.15, 0), c: col('#9fb07c') });
       parts.push({ g: G.box(15.6, 0.32, 3.0, 0, -0.14, 6.2), c: col('#c4bfb4') });
@@ -1772,8 +1967,8 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     CG.bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
     CG.winMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1, emissive: new THREE.Color('#ffcf80'), emissiveIntensity: 0 });
     CG.lotMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
-    for (const z of [1, 2]) for (const l of [1, 2, 3]) for (const v of [0, 1]) { const g = famGeo(z, l, v); CG.fam[z + '-' + l + '-' + v] = { body: g.body, win: g.win, im: null, iw: null, cap: 0 }; }
-    CG.lots = { 1: { geo: lotGeo(1), im: null, cap: 0 }, 2: { geo: lotGeo(2), im: null, cap: 0 } };
+    for (const z of [1, 2, 3, 4]) for (const l of [1, 2, 3]) for (const v of [0, 1]) { const g = famGeo(z, l, v); CG.fam[z + '-' + l + '-' + v] = { body: g.body, win: g.win, im: null, iw: null, cap: 0 }; }
+    CG.lots = {}; for (const z of [1, 2, 3, 4]) CG.lots[z] = { geo: lotGeo(z), im: null, cap: 0 };
     CG.yard = { im: null, cap: 0 };
     CG.preview = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));
     CG.preview.renderOrder = 6; CG.preview.frustumCulled = false; R.scene.add(CG.preview);
@@ -1782,7 +1977,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
   const TINTS = ['#ffffff', '#f3e9d6', '#e3ecef', '#efe0cf', '#e4ead9', '#f2e4e4', '#ebe6dc', '#dfe5ea'].map(col);
   function ensureCap(o, n, mk) { if (o.cap >= n && o.im) return; if (o.im) { R.scene.remove(o.im); o.im.dispose && o.im.dispose(); } o.cap = Math.max(64, 1 << Math.ceil(Math.log2(n + 1))); o.im = mk(o.cap); }
   function rebuildHouses() {
-    const c = S.city; const buckets = {}; const lots = { 1: [], 2: [] }; const yard = [];
+    const c = S.city; const buckets = {}; const lots = { 1: [], 2: [], 3: [], 4: [] }; const yard = [];
     for (const e of c.ents) { if (!e || e.t !== 'house') continue; const k = e.z + '-' + e.lvl + '-' + (e.v % 2); (buckets[k] = buckets[k] || []).push(e); lots[e.z].push(e); if (e.z === 1 && e.lvl >= 2) yard.push(e); }
     const m4 = new THREE.Matrix4();
     const place = (e, dy) => { const i = e.cell % GW, j = (e.cell / GW) | 0, x0 = M.minX + i * C, z0 = M.minZ + j * C; const y = Math.min(M.groundAt(x0, z0), M.groundAt(x0 + C, z0), M.groundAt(x0, z0 + C), M.groundAt(x0 + C, z0 + C), M.groundAt(e.x, e.zz)) + 0.32 + (dy || 0); return G.mat4(e.x, y, e.zz, [0, Math.PI / 2, Math.PI, -Math.PI / 2][e.rot]); };
@@ -1790,9 +1985,9 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
       const F = CG.fam[k], list = buckets[k] || [];
       ensureCap(F, list.length, (cap) => { F.iw && R.scene.remove(F.iw); F.iw = makeFam(k + 'w', F.win, CG.winMat, cap); return makeFam(k, F.body, CG.bodyMat, cap); });
       list.forEach((e, n) => { const mm = place(e); F.im.setMatrixAt(n, mm); F.iw.setMatrixAt(n, mm); F.im.setColorAt(n, TINTS[(e.cell * 7 + e.v) % TINTS.length]); });
-      F.im.count = F.iw.count = list.length; F.im.instanceMatrix.needsUpdate = F.iw.instanceMatrix.needsUpdate = true; if (F.im.instanceColor) F.im.instanceColor.needsUpdate = true;
+      F.im.count = F.iw.count = list.length; F.im.visible = F.iw.visible = list.length > 0; F.im.instanceMatrix.needsUpdate = F.iw.instanceMatrix.needsUpdate = true; if (F.im.instanceColor) F.im.instanceColor.needsUpdate = true;
     }
-    for (const z of [1, 2]) { const L = CG.lots[z], list = lots[z]; ensureCap(L, list.length, (cap) => makeFam('lot' + z, L.geo, CG.lotMat, cap)); list.forEach((e, n) => L.im.setMatrixAt(n, place(e, -0.05))); L.im.count = list.length; L.im.instanceMatrix.needsUpdate = true; }
+    for (const z of [1, 2, 3, 4]) { const L = CG.lots[z], list = lots[z]; ensureCap(L, list.length, (cap) => makeFam('lot' + z, L.geo, CG.lotMat, cap)); list.forEach((e, n) => L.im.setMatrixAt(n, place(e, -0.05))); L.im.count = list.length; L.im.visible = list.length > 0; L.im.instanceMatrix.needsUpdate = true; }
     const Y = CG.yard, n = yard.length * 2; ensureCap(Y, n, (cap) => { const im = new THREE.InstancedMesh(RC.Nature.oak.geometry, RC.Nature.oak.material, cap); im.count = 0; im.castShadow = true; im.frustumCulled = false; R.scene.add(im); return im; });
     const tc = col('#5f7a3c'); let t = 0;
     yard.forEach((e) => { const rr = [0, Math.PI / 2, Math.PI, -Math.PI / 2][e.rot]; for (const [lx, lz] of [[-5.8, 5.8], [5.5, -6]]) { if (U.hash(e.cell + lx * 13) < 0.25) continue; const x = e.x + lx * Math.cos(rr) + lz * Math.sin(rr), z = e.zz - lx * Math.sin(rr) + lz * Math.cos(rr); Y.im.setMatrixAt(t, G.mat4(x, M.groundAt(x, z), z, U.hash(e.cell) * 6, 2.2 + e.lvl * 0.4, 2.4 + e.lvl * 0.5, 2.2 + e.lvl * 0.4)); Y.im.setColorAt(t, tc); t++; } });
@@ -1867,6 +2062,64 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     }
     CG.preview.geometry.dispose(); CG.preview.geometry = pos.length ? G.geo(pos, cl) : new THREE.BufferGeometry(); CG.preview.visible = pos.length > 0;
   };
+})();
+
+})();
+/* ==== 45-traffic.js ==== */
+;(function(){
+/* Traffic rendering: commuter vehicles that drive the sim's real routes (home -> work/shops along the road graph),
+   slowing down on congested cells, plus a road-load overlay (green -> amber -> red). */
+(function () {
+  const M = RC.Map, S = RC.Sim, R = RC.R, G = RC.Geo, U = RC.U, GW = M.GW;
+  const TR = RC.Traffic = { overlay: false, agents: [], im: null, rev: -1, cap: 0 };
+  const col = (h) => new THREE.Color(h);
+  const CAPS = [24, 60, 120];
+  TR.init = function () {
+    const body = G.merge([{ g: new THREE.BoxGeometry(4.2, 1.0, 1.9), c: col('#ffffff'), m: G.mat4(0, 0.75, 0) }, { g: new THREE.BoxGeometry(2.3, 0.75, 1.75), c: col('#cfd8de'), m: G.mat4(-0.2, 1.6, 0) }, { g: new THREE.BoxGeometry(4.25, 0.3, 1.95), c: col('#2a2a2a'), m: G.mat4(0, 0.3, 0) }]);
+    TR.cap = 120; TR.im = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3 }), TR.cap);
+    const pal = ['#e9e4d8', '#202022', '#8a8f94', '#a33a2c', '#2b4f86', '#3c6b4f', '#d7b46a', '#6c4f8a'].map(col);
+    for (let i = 0; i < TR.cap; i++) TR.im.setColorAt(i, pal[i % pal.length]);
+    TR.im.count = 0; TR.im.frustumCulled = false; TR.im.castShadow = false; R.scene.add(TR.im);
+    TR.overMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 });
+  };
+  TR.clear = function () { TR.agents = []; if (TR.im) TR.im.count = 0; if (TR.overMesh) { R.scene.remove(TR.overMesh); TR.overMesh.geometry.dispose(); TR.overMesh = null; } TR.rev = -1; };
+  TR.setOverlay = function (on) { TR.overlay = !!on; TR.rev = -1; if (!on && TR.overMesh) TR.overMesh.visible = false; };
+  const cGreen = col('#36c46a'), cAmber = col('#f2b134'), cRed = col('#e5483b'), tmp = new THREE.Color();
+  TR.colorFor = function (cg) { if (cg < 0.6) return tmp.copy(cGreen).lerp(cAmber, cg / 0.6); return tmp.copy(cAmber).lerp(cRed, Math.min(1, (cg - 0.6) / 0.6)); };
+  function rebuildOverlay() {
+    const L = S.load, pos = [], cl = [], C = M.C;
+    for (let q = 0; q < M.N; q++) {
+      if (!L[q]) continue; const cg = L[q] / S.cap(q), c = TR.colorFor(cg);
+      const i = q % GW, j = (q / GW) | 0, x0 = M.minX + i * C + 2, z0 = M.minZ + j * C + 2, x1 = x0 + C - 4, z1 = z0 + C - 4;
+      const pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => [x, Math.max(M.groundAt(x, z), 0.6) + 0.9, z]);
+      for (const k of [0, 3, 1, 1, 3, 2]) { pos.push(...pts[k]); cl.push(c.r, c.g, c.b); }
+    }
+    if (TR.overMesh) { R.scene.remove(TR.overMesh); TR.overMesh.geometry.dispose(); TR.overMesh = null; }
+    if (pos.length) { TR.overMesh = new THREE.Mesh(G.geo(pos, cl), TR.overMat); TR.overMesh.renderOrder = 5; TR.overMesh.frustumCulled = false; R.scene.add(TR.overMesh); }
+    TR.overCells = pos.length / 18;
+  }
+  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _up = new THREE.Vector3(0, 1, 0);
+  TR.update = function (dt) {
+    const c = S.city; if (!c || !TR.im) return;
+    if (TR.overlay && TR.rev !== S.trafficRev) { rebuildOverlay(); TR.rev = S.trafficRev; }
+    if (TR.overMesh) TR.overMesh.visible = TR.overlay;
+    const want = Math.min(CAPS[R.tier] || 60, Math.round((c.traffic.trips || 0) / 6));
+    while (TR.agents.length > want) TR.agents.pop();
+    while (TR.agents.length < want) { const a = spawn(); if (!a) break; TR.agents.push(a); }
+    const step = Math.min(dt, 0.1); let n = 0;
+    for (let k = 0; k < TR.agents.length; k++) {
+      let a = TR.agents[k];
+      const q = a.r[Math.min(a.r.length - 1, a.i | 0)]; const cg = S.congAt(q);
+      a.i += step * (13 / M.C) / (1 + Math.max(0, cg - 0.5) * 2.5);
+      if (a.i >= a.r.length - 1) { a = TR.agents[k] = spawn() || a; if (a.i >= a.r.length - 1) continue; }
+      const i0 = a.i | 0, t = a.i - i0, A = M.center(a.r[i0]), B = M.center(a.r[i0 + 1]);
+      let dx = B[0] - A[0], dz = B[1] - A[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+      const x = A[0] + (B[0] - A[0]) * t + dz * 3.0, z = A[1] + (B[1] - A[1]) * t - dx * 3.0;
+      _q.setFromAxisAngle(_up, -Math.atan2(dz, dx)); _v.set(x, Math.max(M.groundAt(x, z), 0.6) + 0.35, z); _m.compose(_v, _q, _one); TR.im.setMatrixAt(n++, _m);
+    }
+    TR.im.count = n; TR.im.instanceMatrix.needsUpdate = true;
+  };
+  function spawn() { const r = S.sampleRoute(Math.random); return r ? { r, i: Math.random() * Math.min(4, r.length - 1) } : null; }
 })();
 
 })();
@@ -2012,6 +2265,8 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
   const T = RC.Tools = { s: -1, e: -1, dragging: false };
   const tool = () => RC.Input.tool;
   const isSvc = (t) => !!S.SERVICES[t];
+  const ZT = { zoneRL: 1, zoneRM: 2, zoneC: 3, zoneI: 4 }, ZN = { zoneRL: 'low-density homes', zoneRM: 'apartments', zoneC: 'shops and offices', zoneI: 'industry' };
+  T.ZT = ZT;
   T.active = () => T.dragging;
   T.path = function (s, e) {
     if (s < 0 || e < 0) return [];
@@ -2034,7 +2289,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
   function preview() {
     const t = tool(), CG = RC.CityGfx;
     if (t === 'road') { const cells = T.path(T.s, T.e); CG.showCells(cells, (q) => (S.city.road[q] || (M.flg[q] & M.FL.ROAD)) ? 2 : S.canRoad(q) ? 0 : 1); const n = cells.filter((q) => !S.city.road[q] && !(M.flg[q] & M.FL.ROAD)).length; RC.UI.hint(n + ' road tiles · ' + U.fmtMoney(n * S.COST.road)); }
-    else if (t === 'zoneRL' || t === 'zoneRM') { const cells = T.rect(T.s, T.e); CG.showCells(cells.filter((q) => !S.city.road[q] && !(M.flg[q] & (M.FL.ROAD | M.FL.HWY))), (q) => S.canZone(q) ? 0 : 1); RC.UI.hint('Zone ' + (t === 'zoneRL' ? 'low' : 'medium') + ' density residential'); }
+    else if (ZT[t]) { const cells = T.rect(T.s, T.e); CG.showCells(cells.filter((q) => !S.city.road[q] && !(M.flg[q] & (M.FL.ROAD | M.FL.HWY))), (q) => S.canZone(q) ? 0 : 1); RC.UI.hint('Zone ' + ZN[t]); }
     else if (t === 'bulldoze') { const cells = T.rect(T.s, T.e).filter((q) => S.city.road[q] || S.city.occ[q] || S.city.zone[q]); CG.showCells(cells, () => 0); RC.UI.hint(cells.length ? 'Release to bulldoze' : 'Only things you built can be bulldozed'); }
     else if (isSvc(t)) { const fp = S.footprint(T.e, t); const w = S.canPlace(T.e, t); CG.showCells(fp, () => (w ? 0 : 1)); RC.UI.hint(S.SERVICES[t].name + ' · ' + U.fmtMoney(S.SERVICES[t].cost) + (w ? ' — ' + w : '')); }
   }
@@ -2054,7 +2309,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
   T.apply = function (t, s, e) {
     let r;
     if (t === 'road') { r = S.placeRoads(T.path(s, e)); if (r.ok) { RC.Audio.sfx('road'); if (!r.linked) RC.UI.toast('Road built — connect it to an existing street so houses can grow', 'warn'); } }
-    else if (t === 'zoneRL' || t === 'zoneRM') { r = S.zoneRect(T.rect(s, e), t === 'zoneRL' ? 1 : 2); if (r.ok) RC.Audio.sfx('zone'); }
+    else if (ZT[t]) { r = S.zoneRect(T.rect(s, e), ZT[t]); if (r.ok) RC.Audio.sfx('zone'); }
     else if (t === 'bulldoze') { r = S.bulldoze(T.rect(s, e)); if (r.ok) RC.Audio.sfx('bulldoze'); }
     else if (isSvc(t)) { r = S.placeService(e, t); if (r.ok) { RC.Audio.sfx('place'); RC.UI.toast(S.SERVICES[t].name + ' built', 'ok'); } }
     else return null;
@@ -2071,7 +2326,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     if (hit && hit.bld) { const b = hit.bld.b; const kinds = { com: 'Commercial', res: 'Residential', civic: 'Civic', ind: 'Industrial / service', small: 'Garage or shed', church: 'Place of worship', school: 'School', tall: 'Office tower' }; RC.UI.showInfo(hit.poi ? hit.poi.n : (b.n || 'Downtown building'), (hit.poi ? (hit.poi.c ? hit.poi.c[0].toUpperCase() + hit.poi.c.slice(1) + ' · ' : '') : '') + (kinds[b.k] || 'Building') + ' · about ' + Math.round(b.h) + ' m tall. Footprint and name from OpenStreetMap.', 'Downtown Redwood City · protected'); return; }
     const w = M.why[q]; const h = M.heightAt(x, z) / M.VEX;
     if (S.city.road[q]) RC.UI.showInfo('Your road', S.conn[q] ? 'Connected to the city street network.' : 'Not connected yet — link it to an existing street.', 'Road');
-    else if (S.city.zone[q]) RC.UI.showInfo(S.city.zone[q] === 1 ? 'Low-density residential zone' : 'Medium-density residential zone', S.hasAccess(q) ? 'Waiting for residents to move in (watch the demand meter).' : 'No road connection — houses can’t grow here.', 'Zone');
+    else if (S.city.zone[q]) { const z = S.city.zone[q]; RC.UI.showInfo(['', 'Low-density residential zone', 'Medium-density residential zone', 'Commercial zone', 'Industrial zone'][z], S.hasAccess(q) ? (S.demandOf(z) > 0 ? 'Waiting for someone to build here (demand is up).' : 'Demand for this zone is low right now — watch the R, C and I bars.') : 'No road connection — nothing can grow here.', 'Zone'); }
     else RC.UI.showInfo(w ? 'Protected / unbuildable' : 'Open land', (w ? M.WHY[w] + '. ' : 'Buildable. ') + 'Elevation about ' + Math.round(h) + ' m. Land value ' + Math.round(S.landValue(q) * 100) + '/100.', 'Map');
   };
 })();
@@ -2089,6 +2344,10 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     road: '<path d="M7 21L10 3M17 21L14 3"/><path d="M12 6v2M12 11v2M12 16v2" stroke-width="2"/>',
     zoneRL: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
     zoneRM: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',
+    zoneC: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a2.5 2.5 0 0 1-4.5 1.5A2.5 2.5 0 0 1 12 12.5a2.5 2.5 0 0 1-4.5 0A2.5 2.5 0 0 1 3 11z"/><path d="M5 13v8h14v-8M10 21v-5h4v5"/>',
+    zoneI: '<path d="M3 21V11l5 3v-3l5 3v-3l5 3V4h3v17z"/><path d="M7 18h2M12 18h2"/>',
+    traffic: '<path d="M5 16V11l2-5h10l2 5v5z"/><path d="M5 11h14"/><circle cx="8" cy="16" r="1.6"/><circle cx="16" cy="16" r="1.6"/><path d="M5 16v3M19 16v3"/>',
+    budget: '<path d="M12 3v18"/><path d="M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3S9.5 10.5 12 11s4.5 1.3 4.5 3.3-2 3.2-4.5 3.2-4.5-1.3-4.5-3"/>',
     park: '<path d="M12 3c-3.5 0-6 2.6-6 5.6 0 1.6.7 2.8 1.6 3.6C6.6 13 6 14 6 15.4 6 18 8.6 19 12 19s6-1 6-3.6c0-1.4-.6-2.4-1.6-3.2.9-.8 1.6-2 1.6-3.6C18 5.6 15.5 3 12 3z"/><path d="M12 19v3"/>',
     school: '<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5M12 5V2l3 1-3 1"/>',
     power: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
@@ -2103,7 +2362,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
   };
   UI.icon = (k, cls) => `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
   const TOOLS = [
-    ['inspect', 'Inspect', 'Pan · tap for info'], ['road', 'Road', '$' + S.COST.road + '/tile'], ['zoneRL', 'Homes', 'Low density'], ['zoneRM', 'Apartments', 'Medium density'],
+    ['inspect', 'Inspect', 'Pan · tap for info'], ['road', 'Road', '$' + S.COST.road + '/tile'], ['zoneRL', 'Homes', 'Low density'], ['zoneRM', 'Apartments', 'Medium density'], ['zoneC', 'Shops', 'Commercial'], ['zoneI', 'Industry', 'Jobs & goods'],
     ['park', 'Park', '$3,500'], ['school', 'School', '$25,000'], ['power', 'Power', 'Placeholder'], ['water', 'Water', 'Placeholder'], ['bulldoze', 'Bulldoze', 'Your builds only']
   ];
   UI.init = function () {
@@ -2116,12 +2375,21 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     document.addEventListener('fullscreenchange', fsIcon); document.addEventListener('webkitfullscreenchange', fsIcon);
     const tb = $('toolbar'); tb.innerHTML = '';
     for (const [k, name, sub] of TOOLS) { const b = U.el('button', 'tool', UI.icon(k) + `<span class="tn">${name}</span><span class="ts">${sub}</span>`); b.type = 'button'; b.dataset.tool = k; b.id = 'tool-' + k; b.setAttribute('aria-label', name); b.onclick = () => { RC.Audio.init(); UI.setTool(k); RC.Audio.sfx('click'); }; tb.appendChild(b); }
+    const tbtn = U.el('button', 'tool toggle', UI.icon('traffic') + '<span class="tn">Traffic</span><span class="ts">Show load</span>'); tbtn.type = 'button'; tbtn.id = 'btnTraffic'; tbtn.setAttribute('aria-label', 'Traffic view'); tbtn.setAttribute('aria-pressed', 'false');
+    tbtn.onclick = () => { RC.Audio.init(); UI.setTrafficView(!RC.Traffic.overlay); RC.Audio.sfx('click'); }; tb.appendChild(tbtn);
+    const bbtn = U.el('button', 'tool toggle', UI.icon('budget') + '<span class="tn">Budget</span><span class="ts">Taxes</span>'); bbtn.type = 'button'; bbtn.id = 'btnBudget'; bbtn.setAttribute('aria-label', 'Budget and taxes');
+    bbtn.onclick = () => { RC.Audio.init(); UI.budget(); RC.Audio.sfx('click'); }; tb.appendChild(bbtn);
     $('compass').innerHTML = UI.icon('north'); $('compass').onclick = () => { R.rig.gyaw = 0; R.rig.gpitch = 0.82; };
     $('tiltUp').innerHTML = UI.icon('up'); $('tiltDn').innerHTML = UI.icon('down');
     const hold = (el, v) => { el.addEventListener('pointerdown', (e) => { e.preventDefault(); RC.Input.tiltHold = v; }); ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => el.addEventListener(t, () => { RC.Input.tiltHold = 0; })); };
     hold($('tiltUp'), 1); hold($('tiltDn'), -1);
     $('infoClose').innerHTML = UI.icon('close'); $('infoClose').onclick = () => $('info').classList.add('hidden');
     UI.setTool('inspect');
+  };
+  UI.setTrafficView = function (on) {
+    RC.Traffic.setOverlay(on); const b = $('btnTraffic'); if (b) { b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    $('legend').classList.toggle('hidden', !on);
+    if (RC.Input.tool === 'inspect') UI.hint(''); // the legend explains the colours
   };
   function updateSpeedBtn() { const c = S.city; $('speedBtn').textContent = (c ? c.speed : 1) + '×'; $('pauseBtn').innerHTML = UI.icon(UI.paused ? 'play' : 'pause'); $('pauseBtn').setAttribute('aria-label', UI.paused ? 'Resume' : 'Pause'); }
   UI.updateSpeedBtn = updateSpeedBtn;
@@ -2134,9 +2402,9 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
   UI.setTool = function (k) {
     RC.Input.tool = k; RC.Tools.cancel();
     document.querySelectorAll('#toolbar .tool').forEach((b) => b.classList.toggle('on', b.dataset.tool === k));
-    RC.CityGfx.showAllZones = k === 'zoneRL' || k === 'zoneRM' || k === 'bulldoze'; if (S.city) S.city.dirty.zones = true;
+    RC.CityGfx.showAllZones = /^zone/.test(k) || k === 'bulldoze'; if (S.city) S.city.dirty.zones = true;
     if (k === 'inspect') RC.Terrain.setGrid(false);
-    const tips = { road: 'Drag to draw a road. Start it on an existing street to connect.', zoneRL: 'Drag along roads to zone homes (up to 3 tiles deep).', zoneRM: 'Drag along roads to zone apartments.', park: 'Tap beside a road to place a park.', school: 'Tap beside a road to place an elementary school.', power: 'Tap beside a road. Utilities are placeholders in milestone 1.', water: 'Tap beside a road. Utilities are placeholders in milestone 1.', bulldoze: 'Drag over things you built to remove them.', inspect: '' };
+    const tips = { road: 'Drag to draw a road. Start it on an existing street to connect.', zoneRL: 'Drag along roads to zone homes (up to 3 tiles deep).', zoneRM: 'Drag along roads to zone apartments.', zoneC: 'Drag along roads to zone shops and offices. They need shoppers and goods.', zoneI: 'Drag to zone industry. It makes goods and jobs, but homes nearby lose value.', park: 'Tap beside a road to place a park.', school: 'Tap beside a road to place an elementary school.', power: 'Tap beside a road. For now a plant simply covers the area around it.', water: 'Tap beside a road. For now a tower simply covers the area around it.', bulldoze: 'Drag over things you built to remove them.', inspect: '' };
     UI.hint(tips[k] || '');
   };
   UI.togglePause = function () { if (RC.Game.screen !== 'play' && RC.Game.screen !== 'paused') return; if (RC.Game.screen === 'paused') UI.closeMenu(); else UI.pauseMenu(); };
@@ -2147,9 +2415,11 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
   UI.showInfo = function (title, body, kicker) { $('infoK').textContent = kicker || ''; $('infoT').textContent = title; $('infoB').textContent = body; $('info').classList.remove('hidden'); };
   UI.showEnt = function (e) {
     if (e.t === 'house') {
-      const names = { 1: ['', 'Cottage', 'Family home', 'Two-story home'], 2: ['', 'Townhouses', 'Walk-up apartments', 'Apartment building'] };
-      UI.showInfo(names[e.z][e.lvl], `Level ${e.lvl} of 3 · ${S.POP[e.z][e.lvl]} residents · land value ${Math.round(S.landValue(e.cell) * 100)}/100. ${S.whyNotGrow(e)}.`, e.z === 1 ? 'Low-density residential' : 'Medium-density residential');
-    } else { const sv = S.SERVICES[e.t]; UI.showInfo(sv.name, `Covers about ${sv.radius} m. Upkeep ${U.fmtMoney(sv.upkeep)}/day.` + (e.t === 'power' || e.t === 'water' ? ' Placeholder: networks (lines and pipes) arrive in milestone 3. For now it covers nearby homes so they can reach level 3.' : e.t === 'park' ? ' Raises land value nearby.' : ' Needed for level 3 homes.'), 'Service'); }
+      const names = { 1: ['', 'Cottage', 'Family home', 'Two-story home'], 2: ['', 'Townhouses', 'Walk-up apartments', 'Apartment building'], 3: ['', 'Corner shop', 'Shopping strip', 'Office block'], 4: ['', 'Workshop', 'Warehouse', 'Factory'] };
+      const units = e.z <= 2 ? `${S.POP[e.z][e.lvl]} residents` : `${S.JOBS[e.z][e.lvl]} jobs`;
+      const tr = e.road >= 0 && S.city.traffic.trips ? ` · street traffic ${Math.round(S.congAt(e.road) * 100)}%` : '';
+      UI.showInfo(names[e.z][e.lvl], `Level ${e.lvl} of 3 · ${units} · land value ${Math.round(S.landValue(e.cell) * 100)}/100${tr}. ${S.whyNotGrow(e)}.`, ['', 'Low-density residential', 'Medium-density residential', 'Commercial', 'Industrial'][e.z]);
+    } else { const sv = S.SERVICES[e.t]; UI.showInfo(sv.name, `Covers about ${sv.radius} m. Upkeep ${U.fmtMoney(sv.upkeep)}/day.` + (e.t === 'power' || e.t === 'water' ? ' For now it covers everything within range, so homes, shops and factories nearby can reach level 3. Power lines and water pipes come later.' : e.t === 'park' ? ' Raises land value nearby.' : ' Needed for level 3 homes.'), 'Service'); }
   };
   // ---------- HUD ----------
   UI.updateHud = function () {
@@ -2158,7 +2428,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     $('sDay').textContent = 'Day ' + (Math.floor(c.day) + 1) + ' · ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
     $('sPop').textContent = U.fmtInt(c.pop);
     $('sMoney').textContent = c.sandbox ? '∞' : U.fmtMoney(c.money); $('sMoney').classList.toggle('neg', !c.sandbox && c.money < 0);
-    const d = c.demandR; const bar = $('dR'); bar.style.height = Math.round(Math.max(0.04, Math.abs(d)) * 100) + '%'; bar.classList.toggle('neg', d < 0);
+    for (const [id, d] of [['dR', c.demandR], ['dC', c.demandC], ['dI', c.demandI]]) { const bar = $(id); bar.style.height = Math.round(Math.max(0.04, Math.abs(d)) * 100) + '%'; bar.classList.toggle('neg', d < 0); }
     $('sName').textContent = c.name;
   };
   // ---------- labels ----------
@@ -2188,8 +2458,8 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     const list = slots.map((s) => `<div class="slot" data-id="${U.esc(s.id)}"><div class="sl-main"><b>${U.esc(s.name)}</b><span>Mayor ${U.esc(s.mayor)} · pop ${U.fmtInt(s.pop || 0)} · day ${Math.floor(s.day || 0) + 1}${s.sandbox ? ' · sandbox' : ''}</span><em>${s.saved ? 'Saved ' + new Date(s.saved).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}</em></div><button class="btn primary sl-play" type="button">Continue</button><button class="btn ghost sl-del" type="button" aria-label="Delete city">Delete</button></div>`).join('');
     const p = panel(`<div class="kicker">Mayor’s Office</div><h1 class="title">Redwood City</h1><p class="sub">A grown-up city builder on the real map of Redwood City, California. Downtown is already here — you grow the suburbs, schools and parks around it.</p>
       <div class="slots">${list || '<p class="empty">No cities yet. Start one below.</p>'}</div>
-      <div class="row"><button class="btn primary" id="btnNew" type="button">New city</button><button class="btn" id="btnHow" type="button">How to play</button><button class="btn" id="btnAbout" type="button">About &amp; credits</button></div>
-      <p class="fine">Milestone 1 · saves stay on this device and browser.</p>`, 'title-panel');
+      <div class="row"><button class="btn primary" id="btnNew" type="button">New city</button><button class="btn" id="btnHow" type="button">How to play</button><button class="btn" id="btnAbout" type="button">About &amp; credits</button><button class="btn" id="btnRoadmap" type="button">Roadmap</button></div>
+      <p class="fine">Saves stay on this device and browser.</p>`, 'title-panel');
     p.querySelectorAll('.slot').forEach((el) => {
       el.querySelector('.sl-play').onclick = () => { RC.Audio.init(); RC.Game.loadCity(el.dataset.id); };
       el.querySelector('.sl-del').onclick = () => confirmDelete(el.dataset.id);
@@ -2197,6 +2467,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     $('btnNew').onclick = () => { RC.Audio.init(); UI.newCityForm(); };
     $('btnHow').onclick = () => UI.how(UI.title);
     $('btnAbout').onclick = () => UI.about(UI.title);
+    $('btnRoadmap').onclick = () => UI.roadmap(UI.title);
   };
   function confirmDelete(id) {
     const s = RC.Store.index().slots.find((x) => x.id === id); if (!s) return;
@@ -2216,11 +2487,41 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
   UI.how = function (back) {
     panel(`<h2>How to play</h2><div class="how">
       <div class="how-card"><b>Grow outward</b><p>Downtown Redwood City is protected. Draw roads out from any existing street, then zone homes along them.</p></div>
-      <div class="how-card"><b>Zones grow</b><p>Connected zones fill with houses while demand is up (the R bar). Parks and schools raise land value so homes grow to level 3.</p></div>
+      <div class="how-card"><b>Zones grow</b><p>Connected zones fill up while demand is high — watch the R, C and I bars. Parks and schools raise land value so buildings grow to level 3.</p></div>
+      <div class="how-card"><b>Shops, industry, traffic</b><p>Shops need shoppers and goods. Industry makes goods and jobs but lowers home values nearby. Busy streets slow growth — tap Traffic to see them.</p></div>
+      <div class="how-card"><b>Budget</b><p>Each zone pays its own tax. Raise a rate for money, but demand for that zone drops. Roads and services cost upkeep every day.</p></div>
       <div class="how-card"><b>Camera</b><p>Mac: drag to pan, right-drag or two-finger swipe sideways to rotate, scroll or pinch to zoom. Keys: WASD, Q/E rotate, R/F tilt.</p></div>
       <div class="how-card"><b>Touch</b><p>One finger pans (Inspect) or uses the tool. Two fingers pinch to zoom, twist to rotate, and drag to pan. Use the arrows by the compass to tilt.</p></div>
       </div><div class="row"><button class="btn primary" id="btnBack" type="button">Back</button></div>`, 'wide');
     $('btnBack').onclick = back || UI.closeMenu;
+  };
+  UI.ROADMAP = [
+    ['Your downtown and first neighbourhoods', 'Real Redwood City streets, landmarks and hills. Draw roads, zone homes, add parks and schools.', 'Available'],
+    ['Shops, industry and traffic', 'Shopping streets and offices, factories that make goods, cars on your roads and a budget with taxes for each zone.', 'Available'],
+    ['Power and water networks', 'Run power lines and water pipes from plants and towers to every neighbourhood.', 'Coming later'],
+    ['Services and land value', 'Fire, police, schools, health care and parks that shape where people want to live.', 'Coming later'],
+    ['Neighbouring cities', 'Grow out toward Belmont and San Carlos.', 'Coming later']
+  ];
+  UI.roadmap = function (back) {
+    const items = UI.ROADMAP.map(([t, d, st], k) => `<div class="how-card rm-item" data-status="${st}"><div class="rm-head"><b>${k + 1}. ${U.esc(t)}</b><span class="pill ${st === 'Available' ? 'ok' : st === 'In progress' ? 'mid' : ''}">${st}</span></div><p>${U.esc(d)}</p></div>`).join('');
+    panel(`<div class="kicker">Roadmap</div><h2>What’s here and what’s next</h2><div class="roadmap">${items}</div><div class="row"><button class="btn primary" id="btnBack" type="button">Back</button></div>`, 'wide roadmap-panel');
+    $('btnBack').onclick = back || UI.closeMenu;
+  };
+  UI.budget = function () {
+    if (!S.city) return; RC.Game.screen = 'paused'; UI.paused = true; updateSpeedBtn();
+    const draw = () => {
+      const c = S.city, st = c.stats, tx = c.tax, n = S.economyNumbers();
+      const row = (k, label, base, inc) => `<div class="tax-row"><span class="tx-l"><b>${label}</b><small>${base}</small></span><button class="btn tx" type="button" id="tax-${k}-dn" aria-label="Lower ${label} tax">−</button><b class="tx-v" id="tax-${k}">${tx[k]}%</b><button class="btn tx" type="button" id="tax-${k}-up" aria-label="Raise ${label} tax">+</button><span class="tx-inc">${U.fmtMoney(inc)}/day</span></div>`;
+      const hist = c.history.slice(-6).reverse().map((h) => `<tr><td>Month ${h.m}</td><td>${U.fmtMoney(h.incR + h.incC + h.incI)}</td><td>${U.fmtMoney(h.upkeep + h.build)}</td><td class="${h.net < 0 ? 'neg' : ''}">${U.fmtMoney(h.net)}</td></tr>`).join('');
+      panel(`<div class="kicker">Budget</div><h2>${c.sandbox ? 'Sandbox — money is unlimited' : 'Funds ' + U.fmtMoney(c.money)}</h2>
+        <div class="tax">${row('r', 'Homes', U.fmtInt(c.pop) + ' residents', st.incR || 0)}${row('c', 'Shops', U.fmtInt(c.jobsC) + ' jobs', st.incC || 0)}${row('i', 'Industry', U.fmtInt(c.jobsI) + ' jobs', st.incI || 0)}</div>
+        <p class="sub">Upkeep ${U.fmtMoney(st.upkeep || 0)}/day for roads and services. Goods supply ${Math.round(Math.min(2, n.goods) * 100)}% of what shops need. Traffic: ${U.fmtInt(c.traffic.trips)} trips a day, ${c.traffic.jams} jammed road tiles.</p>
+        ${hist ? `<table class="ledger"><tr><th></th><th>Income</th><th>Spent</th><th>Net</th></tr>${hist}</table>` : '<p class="fine">Monthly totals appear after 30 days.</p>'}
+        <div class="row"><button class="btn primary" id="btnBack" type="button">Back to the city</button></div>`, 'small budget-panel');
+      for (const k of ['r', 'c', 'i']) { $('tax-' + k + '-dn').onclick = () => { S.setTax(k, c.tax[k] - 1); draw(); }; $('tax-' + k + '-up').onclick = () => { S.setTax(k, c.tax[k] + 1); draw(); }; }
+      $('btnBack').onclick = UI.closeMenu;
+    };
+    draw();
   };
   UI.about = function (back) {
     panel(`<h2>About &amp; credits</h2><div class="about">
@@ -2240,7 +2541,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
       <label class="fld">Graphics<select id="selQ"><option value="auto">Auto (${R.TIERS[R.tier].name})</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
       <label class="chk"><input type="checkbox" id="chkLabels" ${st.labels ? 'checked' : ''}> Map labels</label>
       <label class="chk"><input type="checkbox" id="chkDN" ${st.daynight ? 'checked' : ''}> Day / night cycle</label>
-      <div class="row"><button class="btn" id="btnHow2" type="button">How to play</button><button class="btn" id="btnAbout2" type="button">About &amp; credits</button></div>
+      <div class="row"><button class="btn" id="btnHow2" type="button">How to play</button><button class="btn" id="btnAbout2" type="button">About &amp; credits</button><button class="btn" id="btnRoadmap2" type="button">Roadmap</button></div>
       <button class="btn ghost" id="btnExit" type="button">Save &amp; exit to Mayor’s Office</button></div>`, 'small');
     $('selQ').value = st.quality;
     $('btnResume').onclick = UI.closeMenu;
@@ -2248,7 +2549,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     $('selQ').onchange = (e) => { st.quality = e.target.value; RC.Store.saveSettings(st); R.tier = st.quality === 'auto' ? R.guessTier() : ['low', 'medium', 'high'].indexOf(st.quality); R.auto = st.quality === 'auto'; R.applyTier(); UI.toast('Graphics: ' + R.TIERS[R.tier].name + ' (trees and traffic update on next load)'); };
     $('chkLabels').onchange = (e) => { st.labels = e.target.checked; RC.Store.saveSettings(st); };
     $('chkDN').onchange = (e) => { st.daynight = e.target.checked; RC.Store.saveSettings(st); };
-    $('btnHow2').onclick = () => UI.how(UI.pauseMenu); $('btnAbout2').onclick = () => UI.about(UI.pauseMenu);
+    $('btnHow2').onclick = () => UI.how(UI.pauseMenu); $('btnRoadmap2').onclick = () => UI.roadmap(UI.pauseMenu); $('btnAbout2').onclick = () => UI.about(UI.pauseMenu);
     $('btnExit').onclick = () => RC.Game.exitToTitle();
   };
   UI.enterPlay = function () {
@@ -2267,7 +2568,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
   const U = RC.U, S = RC.Sim, M = RC.Map, R = RC.R;
   const $ = (id) => document.getElementById(id);
   const Gm = RC.Game = { screen: 'loading', settings: RC.Store.settings(), dirty: false, lastSave: 0, fps: 60, frames: 0 };
-  const rand = U.rng(Date.now() & 0xffff);
+  let rand = U.rng(Date.now() & 0xffff);
   RC.Audio.muted = !!Gm.settings.mute;
   Gm.markDirty = () => { Gm.dirty = true; };
   function setLoading(t) { const l = $('loadingMsg'); if (l) l.textContent = t; }
@@ -2280,7 +2581,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     Gm.save(false);
   };
   Gm.begin = function (c, fresh) {
-    RC.CityGfx.clearAll(); S.start(c); RC.CityGfx.sync(true);
+    RC.CityGfx.clearAll(); RC.Traffic.clear(); S.start(c, !fresh); RC.CityGfx.sync(true);
     const g = R.rig; g.gx = M.home.x + 120; g.gz = M.home.z + 60; g.gdist = 1100; g.gyaw = -0.55; g.gpitch = 0.8;
     Gm.screen = 'play'; RC.Input.enabled = true; RC.UI.enterPlay(); RC.UI.updateHud(); Gm.dirty = !!fresh; Gm.lastSave = performance.now();
   };
@@ -2294,11 +2595,12 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
   Gm.save = function (announce) {
     const c = S.city; if (!c) return Promise.resolve(null);
     let str; try { str = S.serialize(); } catch (e) { return Promise.resolve(null); }
+    const pr = RC.Store.saveCity(c.id, str); // city first: if storage is full this frees the old copy so the slot index still fits
     RC.Store.upsertSlot({ id: c.id, name: c.name, mayor: c.mayor, pop: c.pop, day: c.day, saved: Date.now(), sandbox: c.sandbox, bytes: str.length });
     Gm.dirty = false; Gm.lastSave = performance.now();
-    return RC.Store.saveCity(c.id, str).then((where) => { if (announce) RC.UI.toast(where === 'failed' ? 'Save failed — storage is full or blocked' : 'City saved', where === 'failed' ? 'err' : 'ok'); return where; });
+    return pr.then((where) => { if (announce) RC.UI.toast(where === 'failed' ? 'Save failed — storage is full or blocked' : 'City saved', where === 'failed' ? 'err' : 'ok'); return where; });
   };
-  Gm.exitToTitle = function () { Gm.save(false); RC.Input.enabled = false; RC.CityGfx.clearAll(); S.city = null; RC.UI.title(); };
+  Gm.exitToTitle = function () { Gm.save(false); RC.Input.enabled = false; RC.CityGfx.clearAll(); RC.Traffic.clear(); if (RC.Traffic.overlay) RC.UI.setTrafficView(false); S.city = null; RC.UI.title(); };
   function onHide() { if (S.city && (Gm.screen === 'play' || Gm.screen === 'paused')) Gm.save(false); }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') onHide(); });
   window.addEventListener('pagehide', onHide);
@@ -2320,7 +2622,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     R.setTime(hour, Gm.settings.daynight); R.positionSun();
     RC.Downtown.setNight(R.night); RC.Nature.setNight(R.night); RC.CityGfx.setNight(R.night);
     const simDt = playing ? dt * (S.city.speed || 1) : (Gm.screen === 'title' ? dt : 0);
-    RC.Downtown.updateTrain(simDt); RC.Nature.update(simDt);
+    RC.Downtown.updateTrain(simDt); RC.Nature.update(simDt); if (S.city) RC.Traffic.update(simDt);
     RC.Terrain.uniforms.time.value += dt;
     RC.Audio.update(dt, hour, R.rig.dist);
     R.renderer.render(R.scene, R.camera);
@@ -2346,7 +2648,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
       setLoading('Shaping the hills and the Bay…'); await nextFrame(); RC.Terrain.build();
       setLoading('Laying out downtown Redwood City…'); await nextFrame(); RC.Downtown.build(R.scene);
       setLoading('Planting oaks on the hills…'); await nextFrame(); RC.Nature.build(R.scene);
-      RC.CityGfx.init(); RC.UI.init(); RC.UI.buildLabels(); RC.Input.init(canvas);
+      RC.CityGfx.init(); RC.Traffic.init(); RC.UI.init(); RC.UI.buildLabels(); RC.Input.init(canvas);
       const g = R.rig; g.gx = g.tx = M.home.x; g.gz = g.tz = M.home.z; g.gdist = g.dist = 1500; g.gpitch = g.pitch = 0.62; g.gyaw = g.yaw = -0.55;
       R.updateCamera(0, true); R.setTime(9.5, true);
       $('loading').classList.add('hidden');
@@ -2366,7 +2668,7 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     RC,
     screen: () => Gm.screen,
     city: () => S.city,
-    state() { const c = S.city; return c ? { id: c.id, name: c.name, mayor: c.mayor, pop: c.pop, money: c.money, day: c.day, demandR: c.demandR, roads: c.road.reduce((a, b) => a + b, 0), zones: S.zoneList.length, ents: c.ents.filter(Boolean).length, houses: c.ents.filter((e) => e && e.t === 'house').length, maxLevel: Math.max(0, ...c.ents.filter((e) => e && e.t === 'house').map((e) => e.lvl)) } : null; },
+    state() { const c = S.city; return c ? { id: c.id, name: c.name, mayor: c.mayor, pop: c.pop, money: c.money, day: c.day, demandR: c.demandR, demandC: c.demandC, demandI: c.demandI, jobsC: c.jobsC, jobsI: c.jobsI, goods: c.goods, tax: Object.assign({}, c.tax), traffic: Object.assign({}, c.traffic), ledgerOk: c.sandbox || Math.abs(S.ledgerBalance() - c.money) <= 1, hour: S.hour(), shops: c.ents.filter((e) => e && e.t === 'house' && e.z === 3).length, factories: c.ents.filter((e) => e && e.t === 'house' && e.z === 4).length, roads: c.road.reduce((a, b) => a + b, 0), zones: S.zoneList.length, ents: c.ents.filter(Boolean).length, houses: c.ents.filter((e) => e && e.t === 'house').length, maxLevel: Math.max(0, ...c.ents.filter((e) => e && e.t === 'house').map((e) => e.lvl)) } : null; },
     newCity: (o) => { Gm.newCity(o || {}); return S.city.id; },
     loadCity: (id) => Gm.loadCity(id),
     save: () => Gm.save(false),
@@ -2378,7 +2680,18 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix
     isLocked: (q) => (M.flg[q] & M.FL.LOCK) !== 0,
     downtownCell() { const q = M.cellOf(M.home.x, M.home.z); return q; },
     road: (a, b) => RC.Tools.apply('road', a, b),
-    zone: (a, b, z) => RC.Tools.apply(z === 2 ? 'zoneRM' : 'zoneRL', a, b),
+    zone: (a, b, z) => RC.Tools.apply(['', 'zoneRL', 'zoneRM', 'zoneC', 'zoneI'][z || 1], a, b),
+    seed(n) { rand = U.rng(n); },
+    setMoney(v) { const c = S.city; c.ledger.start += v - c.money; c.money = v; },
+    toast: () => { const t = document.getElementById('toast'); return t.className.indexOf('show') >= 0 ? t.textContent : ''; },
+    setTax: (k, v) => S.setTax(k, v),
+    days(n) { const steps = Math.round(n * S.CONFIG.dayLength / S.CONFIG.tick); for (let k = 0; k < steps; k++) S.update(S.CONFIG.tick, rand); RC.CityGfx.sync(false); return this.state(); },
+    trafficView: (on) => RC.UI.setTrafficView(on),
+    vehicles: () => (RC.Traffic.im ? RC.Traffic.im.count : 0),
+    overlayCells: () => RC.Traffic.overCells || 0,
+    cellToScreen(q) { const [x, z] = M.center(q); const p = { x: 0, y: 0, vis: false }; R.project(x, M.groundAt(x, z), z, p); return p; },
+    ent: (q) => { const e = S.ent(q); return e ? { t: e.t, z: e.z, lvl: e.lvl } : null; },
+    roadAt: (q) => S.city.road[q], zoneAt: (q) => S.city.zone[q], ledger: () => Object.assign({ balance: S.ledgerBalance() }, S.city.ledger), history: () => S.city.history.slice(),
     place: (t, q) => RC.Tools.apply(t, q, q),
     bulldoze: (a, b) => RC.Tools.apply('bulldoze', a, b),
     tool: (t) => RC.UI.setTool(t),
