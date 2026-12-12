@@ -1,0 +1,659 @@
+{
+  "$comment": "Game Night catalog. To add a game: append ONE object to \"games\" (see CATALOG.md). No HTML/CSS changes needed. Categories, filter pills, shelves and counts are all derived from this file.",
+  "site": {
+    "title": "Game Night",
+    "tagline": "Offline browser games. Tap one and play.",
+    "note": "Plays while parked",
+    "categoryOrder": [
+      "Action",
+      "Adventure",
+      "Racing",
+      "Puzzle",
+      "Builder",
+      "Learning",
+      "Festival"
+    ]
+  },
+  "shelves": [
+    {
+      "title": "New Releases",
+      "badge": "new",
+      "sort": "added-desc"
+    },
+    {
+      "title": "Family Favorites",
+      "badge": "favorite"
+    },
+    {
+      "title": "Death Valley",
+      "tag": "Death Valley",
+      "sort": "added-desc"
+    },
+    {
+      "title": "Diwali",
+      "tag": "Diwali"
+    }
+  ],
+  "games": [
+    {
+      "id": "flytrap",
+      "title": "Venus Flytrap 3D",
+      "href": "flytrap/",
+      "tagline": "Feed Snappy the flytrap, one fly at a time.",
+      "category": "Adventure",
+      "tags": [
+        "3D",
+        "Plants"
+      ],
+      "players": "1",
+      "accent": "#5fd16a",
+      "cover": {
+        "art": "flytrap"
+      },
+      "added": "2026-10-12",
+      "badge": "favorite"
+    },
+    {
+      "id": "snowball-fort",
+      "title": "Snowball Fort Together",
+      "href": "snowball-fort/",
+      "tagline": "Two players: one rolls, one throws.",
+      "category": "Adventure",
+      "tags": [
+        "Winter"
+      ],
+      "players": "2",
+      "accent": "#5aa9ff",
+      "cover": {
+        "art": "fort"
+      },
+      "added": "2026-10-12",
+      "badge": "favorite"
+    },
+    {
+      "id": "hogwarts",
+      "title": "Battle for Hogwarts",
+      "href": "hogwarts/",
+      "tagline": "Learn spells, then defend the castle.",
+      "category": "Action",
+      "tags": [
+        "Magic"
+      ],
+      "players": "1",
+      "accent": "#f2c14e",
+      "cover": {
+        "art": "hogwarts"
+      },
+      "added": "2026-10-12",
+      "badge": "favorite"
+    },
+    {
+      "id": "cheetah",
+      "title": "Cheetah Cub Dash",
+      "href": "cheetah/",
+      "tagline": "Run, jump and grow into a big cheetah.",
+      "category": "Action",
+      "tags": [
+        "Animals",
+        "Runner"
+      ],
+      "players": "1",
+      "accent": "#ff9a1f",
+      "cover": {
+        "art": "cheetah"
+      },
+      "added": "2026-10-15",
+      "badge": "favorite"
+    },
+    {
+      "id": "snap-and-sip",
+      "title": "Snap & Sip",
+      "href": "snap-and-sip/",
+      "tagline": "Two traps to water, sun and feed.",
+      "category": "Adventure",
+      "tags": [
+        "Plants",
+        "Classic"
+      ],
+      "players": "1",
+      "accent": "#8bd17c",
+      "cover": {
+        "art": "snap"
+      },
+      "added": "2026-10-12",
+      "subtitle": "the original flytrap",
+      "badge": "favorite"
+    },
+    {
+      "id": "muggle-studies",
+      "title": "Muggle Studies",
+      "href": "muggle-studies/",
+      "tagline": "Short daily quizzes, then off to play.",
+      "category": "Learning",
+      "tags": [
+        "Quiz",
+        "Daily"
+      ],
+      "players": "1",
+      "accent": "#b48cff",
+      "cover": {
+        "art": "muggle"
+      },
+      "added": "2026-10-12",
+      "badge": "favorite"
+    },
+    {
+      "id": "cheetahs-and-tiger",
+      "title": "Cheetahs and Tiger",
+      "href": "cheetahs-and-tiger/",
+      "tagline": "Run your cheetah home before the tiger tags you.",
+      "category": "Action",
+      "tags": [
+        "3D",
+        "Animals",
+        "iPad"
+      ],
+      "players": "1-2",
+      "accent": "#e9a13b",
+      "cover": {
+        "art": "cheetah"
+      },
+      "added": "2026-12-10",
+      "badge": [
+        "new",
+        "featured"
+      ],
+      "description": "Run your cheetah home before the tiger tags you, grow bigger and faster. Two-player co-op on iPad."
+    },
+    {
+      "id": "redwood-city",
+      "title": "Redwood City",
+      "href": "redwood-city/",
+      "tagline": "Grow suburbs around the real downtown.",
+      "category": "Builder",
+      "tags": [
+        "City",
+        "Grown-up"
+      ],
+      "players": "1",
+      "accent": "#c8643c",
+      "cover": {
+        "art": "redwoodcity"
+      },
+      "added": "2026-12-07",
+      "badge": [
+        "new",
+        "featured"
+      ],
+      "description": "A grown-up city builder on the real map. Grow suburbs, shops and industry around downtown, and keep the budget in the green."
+    },
+    {
+      "id": "spark",
+      "title": "Spark",
+      "href": "spark/",
+      "tagline": "Connect the wires and race a spark to light the town.",
+      "category": "Puzzle",
+      "tags": [
+        "Wires",
+        "Co-op"
+      ],
+      "players": "1-2",
+      "accent": "#ffd24a",
+      "cover": {
+        "art": "spark"
+      },
+      "added": "2026-11-26",
+      "badge": [
+        "new",
+        "featured"
+      ],
+      "description": "Connect the wires and race as a spark to light the town. Play solo, or team up: one lays the wires, the other races the spark."
+    },
+    {
+      "id": "salt-hex",
+      "title": "Salt Hex",
+      "href": "salt-hex/",
+      "tagline": "Turn the tiles. Line up the cracks. Let the water through.",
+      "category": "Puzzle",
+      "tags": [
+        "Death Valley"
+      ],
+      "players": "1-2",
+      "accent": "#2aa8b0",
+      "cover": {
+        "art": "salthex"
+      },
+      "added": "2026-11-23"
+    },
+    {
+      "id": "dune-sled",
+      "title": "Dune Sled",
+      "href": "dune-sled/",
+      "tagline": "Ride a sandboard down the dunes, through the rings, to camp.",
+      "category": "Racing",
+      "tags": [
+        "Death Valley"
+      ],
+      "players": "1-2",
+      "accent": "#e8c878",
+      "cover": {
+        "art": "dunesled"
+      },
+      "added": "2026-11-23"
+    },
+    {
+      "id": "pupfish",
+      "title": "Pupfish",
+      "href": "pupfish/",
+      "tagline": "Scoop tiny pupfish into the deep, cool pool.",
+      "category": "Action",
+      "tags": [
+        "Death Valley",
+        "Animals"
+      ],
+      "players": "1-2",
+      "accent": "#3db8c4",
+      "cover": {
+        "art": "pupfish"
+      },
+      "added": "2026-11-23"
+    },
+    {
+      "id": "dark-sky",
+      "title": "Dark Sky",
+      "href": "dark-sky/",
+      "tagline": "Catch falling stars and light a picture in the night.",
+      "category": "Puzzle",
+      "tags": [
+        "Death Valley",
+        "Space"
+      ],
+      "players": "1-2",
+      "accent": "#6b8cff",
+      "cover": {
+        "art": "darksky"
+      },
+      "added": "2026-11-23"
+    },
+    {
+      "id": "sliding-rocks",
+      "title": "Sliding Rocks",
+      "href": "sliding-rocks/",
+      "tagline": "Flick a sailing stone across the playa into the circle.",
+      "category": "Puzzle",
+      "tags": [
+        "Death Valley"
+      ],
+      "players": "1-2",
+      "accent": "#c8bfb0",
+      "cover": {
+        "art": "slidingrocks"
+      },
+      "added": "2026-11-23"
+    },
+    {
+      "id": "erosion",
+      "title": "Erosion",
+      "href": "erosion/",
+      "tagline": "Carve a canyon with rain and guide a kit fox home.",
+      "category": "Builder",
+      "tags": [
+        "Death Valley",
+        "Animals"
+      ],
+      "players": "1-2",
+      "accent": "#e09048",
+      "cover": {
+        "art": "erosion"
+      },
+      "added": "2026-11-23"
+    },
+    {
+      "id": "lava-dash",
+      "title": "Lava Dash: Cheetah Rescue",
+      "href": "lava-dash/",
+      "tagline": "Ride a cheetah, rescue spark-beasts, dodge the glow-rivers.",
+      "category": "Action",
+      "tags": [
+        "Animals",
+        "Runner"
+      ],
+      "players": "1-2",
+      "accent": "#ff6a2a",
+      "cover": {
+        "art": "lavadash"
+      },
+      "added": "2026-11-23"
+    },
+    {
+      "id": "death-valley-chase",
+      "title": "Death Valley Chase",
+      "href": "death-valley-chase/",
+      "tagline": "Dodge the desert, rescue animals, and grow a shelter.",
+      "category": "Adventure",
+      "tags": [
+        "Death Valley",
+        "3D",
+        "Animals"
+      ],
+      "players": "1-2",
+      "accent": "#e8a050",
+      "cover": {
+        "art": "deathvalley"
+      },
+      "added": "2026-11-22"
+    },
+    {
+      "id": "death-valley-chase-classic",
+      "title": "Death Valley Chase Classic",
+      "href": "death-valley-chase/classic.html",
+      "tagline": "The classic cartoon version.",
+      "category": "Adventure",
+      "tags": [
+        "Death Valley",
+        "Classic"
+      ],
+      "players": "1-2",
+      "accent": "#c4844a",
+      "cover": {
+        "art": "deathvalley"
+      },
+      "added": "2026-11-22"
+    },
+    {
+      "id": "tanks",
+      "title": "Tanks",
+      "href": "tanks/",
+      "tagline": "Cute tank duels, bouncing shots, and confetti pops.",
+      "category": "Action",
+      "tags": [
+        "Duel"
+      ],
+      "players": "1-2",
+      "accent": "#3c9a5a",
+      "cover": {
+        "art": "tanks"
+      },
+      "added": "2026-11-22"
+    },
+    {
+      "id": "restaurant-dash",
+      "title": "Restaurant Dash",
+      "href": "restaurant-dash/",
+      "tagline": "Seat, cook and serve before guests get grumpy.",
+      "category": "Action",
+      "tags": [
+        "Cooking"
+      ],
+      "players": "1-2",
+      "accent": "#e07a3d",
+      "cover": {
+        "art": "restaurant"
+      },
+      "added": "2026-11-22"
+    },
+    {
+      "id": "minion-chase",
+      "title": "Pixie Chase",
+      "href": "minion-chase/",
+      "tagline": "Dodge mischievous purple pixies. Don't get caught!",
+      "category": "Action",
+      "tags": [
+        "Chase"
+      ],
+      "players": "1-2",
+      "accent": "#9b59d6",
+      "cover": {
+        "art": "pixie"
+      },
+      "added": "2026-11-21"
+    },
+    {
+      "id": "ninja-parkour",
+      "title": "Ninja Parkour",
+      "href": "ninja-parkour/",
+      "tagline": "Rooftop jumps, ropes, and boss chases.",
+      "category": "Action",
+      "tags": [
+        "Parkour"
+      ],
+      "players": "1-2",
+      "accent": "#7c5cff",
+      "cover": {
+        "emoji": "🥷"
+      },
+      "added": "2026-11-01"
+    },
+    {
+      "id": "build-a-bot",
+      "title": "Build-a-Bot Garage",
+      "href": "build-a-bot/",
+      "tagline": "Build your robot, then race 50 levels.",
+      "category": "Builder",
+      "tags": [
+        "Robots",
+        "Racing"
+      ],
+      "players": "1",
+      "accent": "#4fd1c5",
+      "cover": {
+        "emoji": "🤖"
+      },
+      "added": "2026-11-01"
+    },
+    {
+      "id": "build-a-bot-mini",
+      "title": "Build-a-Bot Mini",
+      "href": "build-a-bot-mini/",
+      "tagline": "Quick garage fun: build and go!",
+      "category": "Builder",
+      "tags": [
+        "Robots"
+      ],
+      "players": "1",
+      "accent": "#38b2ac",
+      "cover": {
+        "emoji": "🛠️"
+      },
+      "added": "2026-11-01"
+    },
+    {
+      "id": "map-makers",
+      "title": "Map Makers",
+      "href": "map-makers/",
+      "tagline": "Paint a map, then play it yourself.",
+      "category": "Builder",
+      "tags": [
+        "Creative"
+      ],
+      "players": "1",
+      "accent": "#63b3ed",
+      "cover": {
+        "emoji": "🗺️"
+      },
+      "added": "2026-11-01",
+      "subtitle": "one device"
+    },
+    {
+      "id": "dragon-keeper",
+      "title": "Dragon Keeper",
+      "href": "dragon-keeper/",
+      "tagline": "Hatch dragons and race through the sky.",
+      "category": "Adventure",
+      "tags": [
+        "Dragons"
+      ],
+      "players": "1",
+      "accent": "#ed8936",
+      "cover": {
+        "emoji": "🐉"
+      },
+      "added": "2026-11-01"
+    },
+    {
+      "id": "dino-dig",
+      "title": "Dino Dig",
+      "href": "dino-dig/",
+      "tagline": "Dig up fossils and fill your museum.",
+      "category": "Builder",
+      "tags": [
+        "Dinosaurs"
+      ],
+      "players": "1",
+      "accent": "#d69e2e",
+      "cover": {
+        "emoji": "🦴"
+      },
+      "added": "2026-11-01"
+    },
+    {
+      "id": "diwali-games",
+      "title": "Diwali Games",
+      "href": "diwali-games/",
+      "tagline": "Seven festival games, from Rangoli Studio to Quiz Quest.",
+      "category": "Festival",
+      "tags": [
+        "Diwali"
+      ],
+      "players": "1",
+      "accent": "#f6ad55",
+      "cover": {
+        "emoji": "🪔"
+      },
+      "added": "2026-11-01"
+    },
+    {
+      "id": "diwali-games-2",
+      "title": "Diwali Games 2",
+      "href": "diwali-games-2/",
+      "tagline": "Lantern Glide, Kandil Craft, Ayodhya Boat Ride, Mehndi Patterns.",
+      "category": "Festival",
+      "tags": [
+        "Diwali"
+      ],
+      "players": "1",
+      "accent": "#f6e05e",
+      "cover": {
+        "emoji": "🏮"
+      },
+      "added": "2026-11-04"
+    },
+    {
+      "id": "diwali-lotus",
+      "title": "Diwali Lotus",
+      "href": "diwali-lotus/",
+      "tagline": "Festival parkour with lanterns and diyas.",
+      "category": "Festival",
+      "tags": [
+        "Diwali",
+        "Parkour"
+      ],
+      "players": "1-2",
+      "accent": "#fc8181",
+      "cover": {
+        "emoji": "🪷"
+      },
+      "added": "2026-11-01"
+    },
+    {
+      "id": "f1-champs",
+      "title": "F1 Champs",
+      "href": "f1-champs/",
+      "tagline": "Pick a team and race a whole season.",
+      "category": "Racing",
+      "tags": [
+        "F1",
+        "3D"
+      ],
+      "players": "1-2",
+      "accent": "#e53e3e",
+      "cover": {
+        "emoji": "🏎️"
+      },
+      "added": "2026-11-01"
+    },
+    {
+      "id": "f1-champs-classic",
+      "title": "F1 Champs Classic",
+      "href": "f1-champs/classic.html",
+      "tagline": "The classic top-down version.",
+      "category": "Racing",
+      "tags": [
+        "F1",
+        "Classic"
+      ],
+      "players": "1-2",
+      "accent": "#c53030",
+      "cover": {
+        "emoji": "🏁"
+      },
+      "added": "2026-11-01"
+    },
+    {
+      "id": "rocket-mail",
+      "title": "Rocket Mail",
+      "href": "rocket-mail/",
+      "tagline": "Slingshot letters to planets and land soft.",
+      "category": "Puzzle",
+      "tags": [
+        "Space",
+        "Race"
+      ],
+      "players": "1-2",
+      "accent": "#4299e1",
+      "cover": {
+        "emoji": "🚀"
+      },
+      "added": "2026-11-01"
+    },
+    {
+      "id": "pizza-rush",
+      "title": "Pizza Rush",
+      "href": "pizza-rush/",
+      "tagline": "Build, bake, and serve perfect pizzas.",
+      "category": "Action",
+      "tags": [
+        "Cooking"
+      ],
+      "players": "1",
+      "accent": "#f56565",
+      "cover": {
+        "emoji": "🍕"
+      },
+      "added": "2026-11-01"
+    },
+    {
+      "id": "not-a-robot",
+      "title": "Totally Not A Robot",
+      "href": "not-a-robot/",
+      "tagline": "45 silly challenges to prove you're human.",
+      "category": "Puzzle",
+      "tags": [
+        "Challenges"
+      ],
+      "players": "1",
+      "accent": "#9f7aea",
+      "cover": {
+        "emoji": "🤖"
+      },
+      "added": "2026-11-01"
+    },
+    {
+      "id": "spooky-merge",
+      "title": "Spooky Town Puzzles",
+      "href": "spooky-merge/",
+      "tagline": "Match candy, free ghosts, unlock doors.",
+      "category": "Puzzle",
+      "tags": [
+        "Match-3",
+        "Spooky"
+      ],
+      "players": "1",
+      "accent": "#805ad5",
+      "cover": {
+        "emoji": "🎃"
+      },
+      "added": "2026-11-01"
+    }
+  ]
+}
