@@ -10,8 +10,8 @@
 <title>Fat Gorilla vs. Cuckoo Banana</title>
 <style>
 :root { --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --slate: #4a5568; }
-html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #1d4d2b; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-#app { position: fixed; inset: 0; }
+html, body { margin: 0; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #1d4d2b; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#app { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; }
 canvas#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 button { font-family: inherit; cursor: pointer; border: none; color: #fff; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .hidden { display: none !important; }
@@ -160,6 +160,38 @@ body.no-touch #joy, body.no-touch #btns { opacity: .92; }
   #toast { bottom: 30%; font-size: 16px; }
 }
 
+/* ===== Playtest fix: visible PUNCH, iPhone Safari clearance, minimal text ===== */
+#banner, #prompt { display: none !important; }
+#toast { top: calc(118px + var(--sat)); bottom: auto; font-size: 14px; padding: 6px 12px; }
+#objective { left: 50% !important; right: auto !important; transform: translateX(-50%); top: calc(70px + var(--sat)) !important; max-width: 80vw !important; font-size: 15px !important; padding: 4px 14px !important; white-space: nowrap; text-align: center; }
+#formtag { display: none; }
+.abtn small { display: none; }
+#btn-action { opacity: 1 !important; filter: none !important; }
+#btn-action .emo { font-size: 1.5em; }
+#btn-action .lab { font-size: 0.95em; letter-spacing: 1px; }
+#btn-action.k-punch { background: radial-gradient(circle at 35% 30%, #ff8a65, #d32f2f); }
+#btns { bottom: calc(28px + var(--sab)) !important; }
+#joy { bottom: calc(26px + var(--sab)) !important; }
+@media (max-width: 520px) {
+  #btns { transform: none !important; width: 258px !important; height: 190px !important; right: calc(10px + var(--sar)) !important; bottom: calc(28px + var(--sab)) !important; }
+  #btn-action { width: 112px; height: 112px; font-size: 21px; }
+  #btn-jump { width: 78px; height: 78px; right: 124px; bottom: 8px; font-size: 16px; }
+  #btn-transform { width: 76px; height: 76px; right: 14px; bottom: 114px; font-size: 15px; }
+  #btn-power { width: 76px; height: 76px; right: 120px; bottom: 100px; font-size: 15px; }
+  #joy { width: 112px; height: 112px; bottom: calc(32px + var(--sab)) !important; }
+  #objective { top: calc(68px + var(--sat)) !important; }
+}
+@media (max-height: 640px) and (min-width: 521px) { #btns { transform: scale(.9) !important; transform-origin: bottom right; } }
+@media (max-height: 480px) { #btns { bottom: calc(16px + var(--sab)) !important; } #joy { bottom: calc(18px + var(--sab)) !important; } }
+.car-mode #objective { top: calc(70px + var(--sat)) !important; }
+
+/* landscape phones: keep PUNCH >= 24px above the bottom edge; tuck the goal chip into the top row */
+@media (max-height: 480px) {
+  #btns { bottom: calc(26px + var(--sab)) !important; }
+  #joy { bottom: calc(26px + var(--sab)) !important; }
+  #objective, .car-mode #objective { left: calc(110px + var(--sal)) !important; transform: none !important; top: calc(12px + var(--sat)) !important; }
+}
+
 </style>
 </head>
 <body>
@@ -169,7 +201,7 @@ body.no-touch #joy, body.no-touch #btns { opacity: .92; }
   <div id="timer">⏱ 0.0s</div>
   <div id="energy"><div class="lbl"><span>⚡ ENERGY</span><span id="energy-txt">100%</span></div><div class="bar"><div class="fill" id="energy-fill"></div></div></div>
   <div id="formtag">🦍 FAT GORILLA</div>
-  <div id="objective">Part 1: Get behind Cuckoo Banana → Jump &amp; Punch!</div>
+  <div id="objective">🥊 Punch Cuckoo!</div>
   <button id="btn-mute" class="iconbtn" aria-label="Mute sound">🔊</button>
   <button id="btn-fs" class="iconbtn" aria-label="Full screen">⛶</button>
   <div id="prompt" class="hidden"></div>
@@ -180,29 +212,20 @@ body.no-touch #joy, body.no-touch #btns { opacity: .92; }
     <button id="btn-power" class="abtn pw1" aria-label="Power move"><span class="emo">❄️</span><span class="lab">FREEZE</span><small>R</small></button>
     <button id="btn-transform" class="abtn" aria-label="Transform"><span class="emo">🐆</span><span class="lab">CHEETAH</span><small>T</small></button>
     <button id="btn-jump" class="abtn" aria-label="Jump"><span class="emo">⬆️</span><span class="lab">JUMP</span><small>Space</small></button>
-    <button id="btn-action" class="abtn" aria-label="Action"><span class="emo">🥊</span><span class="lab">PUNCH!</span><small>E</small></button>
+    <button id="btn-action" class="abtn" aria-label="Action"><span class="emo">🥊</span><span class="lab">PUNCH</span><small>E</small></button>
   </div>
 </div>
 <div id="title" class="overlay">
   <div class="card">
     <h1>Fat Gorilla <span>vs.</span><br>Cuckoo Banana</h1>
-    <div class="sub">A jungle adventure with a <span class="secret">secret Transformer twist!</span></div>
-    <div class="how">
-      <div>🎯 <b>Goal:</b> Beat Cuckoo Banana: get <b>behind</b> him, then <b>Jump &amp; Punch!</b></div>
-      <div>🕹️ <b>Move:</b> joystick, or arrow keys / WASD</div>
-      <div>⭐ <b>ACTION</b>: one smart button. It punches, digs, splashes, shakes, or shields, whatever fits!</div>
-      <div>⬆️ <b>JUMP</b> over bananas &nbsp;·&nbsp; 🐆 <b>TRANSFORM</b> into Cheetah</div>
-      <div>✨ <b>POWER</b>: tap for a new special move each time! ❄️ Freeze · 🐟 Fish · 💧 Flip</div>
-    </div>
-    <div class="stats">🏆 Wins: <span id="t-wins">0</span> &nbsp;·&nbsp; ⏱ Best time: <span id="t-best">—</span></div>
+    <div class="sub">Punch Cuckoo Banana, then shield the Chihuahua!</div>
     <button id="btn-start" class="bigbtn">PLAY!</button>
   </div>
 </div>
 <div id="victory" class="overlay hidden">
   <div class="card">
     <h1>🎉 VICTORY! 🎉</h1>
-    <div class="sub">Fat Gorilla &amp; Cheetah saved the jungle from Cuckoo Banana and the Chihuahuas!</div>
-    <div class="stats">⏱ Time: <span id="v-time">0s</span> &nbsp;·&nbsp; 🏆 Wins: <span id="v-wins">0</span> &nbsp;·&nbsp; ⭐ Best: <span id="v-best">—</span></div>
+    <div class="stats">⏱ <span id="v-time">0s</span> &nbsp;·&nbsp; 🏆 <span id="v-wins">0</span> &nbsp;·&nbsp; ⭐ <span id="v-best">—</span></div>
     <button id="btn-again" class="bigbtn">PLAY AGAIN</button>
   </div>
 </div>
@@ -285,6 +308,7 @@ const SFX = (() => {
     bark() { tone(1200, 0.08, 'square', 0.12, 800); tone(1400, 0.08, 'square', 0.12, 900, 0.11); },
     shake() { [0, 0.08, 0.16, 0.24].forEach((d) => tone(500, 0.07, 'triangle', 0.2, 700, d)); },
     boing() { tone(180, 0.6, 'sine', 0.35, 700); tone(700, 0.5, 'triangle', 0.15, 250, 0.1); },
+    swoosh() { noise(0.22, 0.3, 1400); tone(600, 0.18, 'sine', 0.12, 250); },
     punch() { noise(0.12, 0.4, 500); tone(160, 0.15, 'square', 0.3, 60); },
     shield() { tone(800, 0.3, 'sine', 0.2, 1600); tone(1200, 0.3, 'triangle', 0.12, 2000, 0.05); },
     start() { [523, 659, 784].forEach((f, i) => tone(f, 0.18, 'triangle', 0.25, null, i * 0.1)); },
@@ -312,7 +336,15 @@ sun.shadow.bias = -0.0008;
 scene.add(sun);
 
 function resize() {
-  const w = window.innerWidth, h = window.innerHeight;
+  const vv = window.visualViewport;
+  let w = window.innerWidth, h = window.innerHeight;
+  if (vv && vv.width > 0 && vv.height > 0) {
+    // iPhone Safari: follow the visible viewport so bottom buttons are never hidden under the toolbar.
+    w = Math.round(vv.width); h = Math.round(vv.height);
+    const app = document.getElementById('app');
+    app.style.left = Math.round(vv.offsetLeft) + 'px'; app.style.top = Math.round(vv.offsetTop) + 'px';
+    app.style.width = w + 'px'; app.style.height = h + 'px'; app.style.right = 'auto'; app.style.bottom = 'auto';
+  }
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.fov = w / h < 0.8 ? 68 : 55;
@@ -320,6 +352,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+if (window.visualViewport) { window.visualViewport.addEventListener('resize', resize); window.visualViewport.addEventListener('scroll', resize); }
 resize();
 
 // ---------------------------------------------------------------- materials helpers
@@ -637,7 +670,7 @@ function updateParticles(dt, t) {
   }
 }
 const floaters = []; // text sprites like BONK!
-function floater(text, x, y, z, color) {
+function floater(text, x, y, z, color) { return; // visual feedback only (stars/sparkles), no floating text
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const cx = c.getContext('2d');
   cx.font = '900 64px system-ui, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
   cx.lineWidth = 12; cx.strokeStyle = '#ffffff'; cx.strokeText(text, 128, 64); cx.fillStyle = color || '#ff5722'; cx.fillText(text, 128, 64);
@@ -717,8 +750,11 @@ const ui = {
   action: $('btn-action'), transformBtn: $('btn-transform'), power: $('btn-power'), mute: $('btn-mute'), fs: $('btn-fs'),
 };
 let toastT = 0, bannerT = 0;
-function toast(msg, dur) { ui.toast.textContent = msg; ui.toast.classList.remove('hidden'); toastT = dur || 3; }
-function banner(msg, dur) { ui.banner.textContent = msg; ui.banner.classList.remove('hidden'); bannerT = dur || 1.6; }
+function toast(msg, dur) {
+  if (!/full screen/i.test(String(msg))) return; // keep the play area free of text
+  ui.toast.textContent = msg; ui.toast.classList.remove('hidden'); toastT = dur || 3;
+}
+function banner(msg, dur) { return; } // no center-screen banners: keep characters visible
 
 // ---------------------------------------------------------------- game state
 const game = {
@@ -754,7 +790,6 @@ function startGame() {
   game.mode = 'play';
   save.plays = (save.plays || 0) + 1; writeSave();
   ui.title.classList.add('hidden'); ui.victory.classList.add('hidden'); ui.hud.classList.remove('hidden');
-  banner('PART 1: Sneak behind Cuckoo Banana!', 2.2);
 }
 
 // ---------------------------------------------------------------- actions
@@ -810,48 +845,49 @@ function headJumpPunch() {
 // Smart ACTION: picks the right move for the current situation.
 function smartKind() {
   if (game.phase === 2) return 'shield';
+  if (player.form === 'gorilla') return 'punch'; // Gorilla: always the big red PUNCH button
   if (player.rider) return 'shake';
-  if (player.form === 'cheetah') return player.holdingWater ? 'splash' : 'dig';
-  return 'punch';
+  return player.holdingWater ? 'splash' : 'dig';
 }
+function punchRange() { return dist2(player.x, player.z, cuckoo.x, cuckoo.z); }
+function inPunchRange() { return game.phase === 1 && !cuckoo.defeated && player.form === 'gorilla' && punchRange() <= 9.2; }
 let pendingShake = false;
+function gorillaPunch() {
+  if (game.phase !== 1 || cuckoo.defeated) { player.beatT = 0.4; SFX.swoosh(); return; }
+  const dd = punchRange();
+  if (dd <= 9.2) {
+    // forgiving: from ANY side, and from a little farther the Gorilla leaps over to Cuckoo's head
+    if (dd > 6.5) { const k = Math.max(0, dd - 6.0) / dd; player.x += (cuckoo.x - player.x) * k * 0.0; }
+    headJumpPunch();
+    return;
+  }
+  // far away: always respond with a fun forward lunge punch + swoosh
+  player.beatT = 0.45; player.lungeT = 0.32; player.slipT = 0;
+  player.facing = Math.atan2(cuckoo.x - player.x, cuckoo.z - player.z);
+  SFX.swoosh();
+  burst('star', player.x + Math.sin(player.facing) * 1.6, 1.8, player.z + Math.cos(player.facing) * 1.6, [0xfff176, 0xffffff], 5, 2.5, 0.16, 0.5, 2);
+  if (player.rider) shakeOff(true);
+}
 function action() {
   if (game.mode !== 'play') return;
   if (player.punchT > 0) return;
   if (special.active) return;
   const kind = smartKind();
   if (kind === 'shield') {
-    // Claw Shield: become Cheetah if needed and hold the shield up long enough for one easy tap to block the dive.
     if (player.form !== 'cheetah') { if (player.morphing) { player.morphing = false; morphFx.visible = false; player.root.scale.setScalar(1); } transform(); if (player.form !== 'cheetah') setForm('cheetah'); }
     toggleShield(true);
     player.shieldT = 4.5;
     return;
   }
-  if (kind === 'shake') {
-    if (player.form === 'cheetah') { shakeOff(false); return; }
-    // Gorilla: transform into Cheetah and shake them right off.
-    if (player.morphing) { player.morphing = false; morphFx.visible = false; player.root.scale.setScalar(1); }
-    transform();
-    if (player.form !== 'cheetah') setForm('cheetah');
-    pendingShake = true;
-    setTimeout(() => { if (pendingShake && player.rider && game.mode === 'play') { pendingShake = false; shakeOff(false); } }, 450);
-    return;
-  }
-  if (kind === 'punch') {
-    if (isBehindCuckoo() && cuckoo.state !== 'defeated') headJumpPunch();
-    else {
-      player.beatT = 0.4; SFX.punch();
-      if (!cuckoo.defeated && dist2(player.x, player.z, cuckoo.x, cuckoo.z) < 5) toast('Get BEHIND Cuckoo Banana first!', 1.5);
-    }
-    return;
-  }
+  if (kind === 'punch') { gorillaPunch(); return; }
+  if (kind === 'shake') { shakeOff(false); return; }
   if (kind === 'splash') {
     const dC = dist2(player.x, player.z, cuckoo.x, cuckoo.z);
     let target = null;
     if (dC < 8 && !cuckoo.defeated) target = cuckoo;
     else { const ch = chis.find((c) => !c.defeated && c.state !== 'carried' && dist2(player.x, player.z, c.x, c.z) < 6); if (ch) target = ch; }
     if (target) { dumpWater(target); return; }
-    toast('Get closer to Cuckoo Banana to splash!', 1.5);
+    player.beatT = 0.3; SFX.splash();
     return;
   }
   turnAndDig();
@@ -937,7 +973,7 @@ function popHead() {
   floater('BOING!', cuckoo.x, 5.2, cuckoo.z, '#ff6f00');
   bananas.forEach((b) => (b.life = Math.min(b.life, 0.6)));
   if (player.rider) shakeOff(true);
-  game.phase = 2; game.finaleDelay = 2.4;
+  game.phase = 2; game.finaleDelay = 1.2;
   banner('Cuckoo Banana is defeated! PART 2!', 2.2);
 }
 
@@ -1106,9 +1142,9 @@ function updateCuckoo(dt) {
   cuckoo.stateT += dt;
   if (cuckoo.state === 'idle') {
     // amble around home area, face the player
-    faceTowards(cuckoo, player.x, player.z, 2.5, dt);
+    faceTowards(cuckoo, player.x, player.z, 0.7, dt);
     cuckoo.throwTimer -= dt;
-    if (game.mode === 'play' && game.phase === 1 && cuckoo.throwTimer <= 0 && !flyingBanana) { throwBanana(); cuckoo.throwTimer = rand(7.5, 9.5); }
+    if (game.mode === 'play' && game.phase === 1 && cuckoo.throwTimer <= 0 && !flyingBanana) { throwBanana(); cuckoo.throwTimer = rand(8.5, 10.5); }
     u.armR.rotation.x = cuckoo.throwAnim > 0 ? -2.4 * Math.sin((0.6 - cuckoo.throwAnim) / 0.6 * Math.PI) : Math.sin(game.time * 2) * 0.08;
     if (cuckoo.throwAnim > 0) cuckoo.throwAnim -= dt;
     u.body.position.y = Math.sin(game.time * 2.2) * 0.05;
@@ -1270,8 +1306,9 @@ function updateHeadJumper(dt) {
     const tx = player.x + Math.sin(player.facing) * 0.9, tz = player.z + Math.cos(player.facing) * 0.9;
     c.x = lerp(c.from.x, tx, k); c.z = lerp(c.from.z, tz, k); c.y = lerp(c.from.y, headY, k) + Math.sin(k * Math.PI) * 2.5;
     c.facing = Math.atan2(tx - c.from.x, tz - c.from.z);
-    if (k >= 1) {
-      if (player.form === 'cheetah' && player.shield) {
+    const shieldUp = player.form === 'cheetah' && player.shield && dist2(c.x, c.z, player.x, player.z) < 3.6;
+    if (k >= 1 || (shieldUp && k > 0.7)) {
+      if (shieldUp) {
         c.state = 'bumped'; c.t = 0; c.flingFrom = { x: c.x, y: c.y, z: c.z };
         const a = Math.atan2(c.from.x - player.x, c.from.z - player.z);
         c.flingTo = { x: player.x + Math.sin(a) * 5, z: player.z + Math.cos(a) * 5 };
@@ -1290,7 +1327,7 @@ function updateHeadJumper(dt) {
     if (k >= 1) { c.state = 'waitdive'; c.t = 0; c.root.rotation.x = 0; }
   } else if (c.state === 'waitdive') {
     c.t += dt; c.facing = Math.atan2(player.x - c.x, player.z - c.z);
-    if (c.t > 1.6 && game.mode === 'play') { c.state = 'dive'; c.t = 0; c.from = { x: c.x, y: c.y, z: c.z }; SFX.bark(); }
+    if (c.t > 0.8 && game.mode === 'play') { c.state = 'dive'; c.t = 0; c.from = { x: c.x, y: c.y, z: c.z }; SFX.bark(); }
   } else if (c.state === 'bumped') {
     c.t += dt; const k = clamp(c.t / 1.0, 0, 1);
     c.x = lerp(c.flingFrom.x, c.flingTo.x, k); c.z = lerp(c.flingFrom.z, c.flingTo.z, k); c.y = lerp(c.flingFrom.y, 0, k) + Math.sin(k * Math.PI) * 3;
@@ -1616,6 +1653,7 @@ function updatePlayer(dt) {
   if (player.turboT > 0) player.turboT -= dt;
   if (player.digT > 0) { player.digT -= dt; player.digSpin += dt * 14; if (player.digT <= 0) player.digSpin = 0; }
   if (player.slipT > 0) { player.slipT -= dt; player.slipSpin += dt * 14; }
+  if (player.lungeT > 0) { player.lungeT -= dt; const ls = 9 * dt; player.x += Math.sin(player.facing) * ls; player.z += Math.cos(player.facing) * ls; }
   if (player.beatT > 0) player.beatT -= dt;
   if (player.morphing) {
     player.morphT -= dt;
@@ -1632,7 +1670,7 @@ function updatePlayer(dt) {
     const hx = cuckoo.x, hz = cuckoo.z;
     if (e < 0.5) { const k = e / 0.5; player.x = lerp(player.punchFrom.x, hx - Math.sin(cuckoo.facing) * 0.2, k); player.z = lerp(player.punchFrom.z, hz - Math.cos(cuckoo.facing) * 0.2, k); player.y = lerp(player.punchFrom.y, 3.0, k) + Math.sin(k * Math.PI) * 1.5; player.facing = cuckoo.facing; }
     else if (e < 1.0) { player.x = hx; player.z = hz; player.y = 3.0 + Math.abs(Math.sin((e - 0.5) * 20)) * 0.25; if (!player.punchHit && e > 0.7) { player.punchHit = true; SFX.punch(); burst('star', hx, 4.2, hz, [0xfff176, 0xffffff], 10, 3, 0.2, 0.6, 3); floater('POW!', hx, 4.8, hz, '#ff1744'); } }
-    else if (e < 1.1 && !cuckoo.defeated) { popHead(); }
+    else if (e >= 1.0 && e < 1.9 && !cuckoo.defeated) { popHead(); }
     else if (e >= 1.1) { const k = clamp((e - 1.1) / 0.7, 0, 1); const bx = hx - Math.sin(cuckoo.facing) * 3.2, bz = hz - Math.cos(cuckoo.facing) * 3.2; player.x = lerp(hx, bx, k); player.z = lerp(hz, bz, k); player.y = lerp(3.0, 0, k) + Math.sin(k * Math.PI) * 1.2; }
     if (e >= 1.9) { player.punchT = 0; player.punchHit = false; player.y = 0; collideTrees(player, 0.9); }
     syncPlayerMesh(dt, 0);
@@ -1683,7 +1721,7 @@ function syncPlayerMesh(dt, moved) {
     g.legL.rotation.x = sw; g.legR.rotation.x = -sw;
     g.armL.rotation.x = -sw * 0.8; g.armR.rotation.x = sw * 0.8;
     if (player.punchT > 0 && player.punchElapsed > 0.5 && player.punchElapsed < 1.1) { g.armR.rotation.x = -2.2 + Math.sin(player.punchElapsed * 30) * 0.6; }
-    if (player.beatT > 0) { g.armL.rotation.x = -1.6; g.armR.rotation.x = -1.6; }
+    if (player.beatT > 0) { g.armR.rotation.x = -1.9; g.armL.rotation.x = -0.6; }
     if (player.y > 0.05) { g.armL.rotation.z = -1.2; g.armR.rotation.z = 1.2; } else { g.armL.rotation.z = -0.25; g.armR.rotation.z = 0.25; }
     g.body.position.y = Math.abs(Math.sin(player.walkPhase)) * 0.06 * moved;
   } else {
@@ -1711,7 +1749,6 @@ function updateFinale(dt) {
       const c = chiHead;
       if (c.state !== 'perched') { const topY = 5.2 * 1.75 + 1.0; c.x = BIG_TREE.x + 1.2; c.z = BIG_TREE.z + 1.2; c.y = topY; }
       c.state = 'dive'; c.t = 0; c.from = { x: c.x, y: c.y, z: c.z }; SFX.bark();
-      banner('PART 2: Claw Shield!', 1.8);
     }
   }
 }
@@ -1752,9 +1789,10 @@ function updateEnv(dt) {
     const show = game.mode === 'play' && game.phase === 1 && !cuckoo.defeated;
     behindRing.visible = show; behindFill.visible = show;
     if (show) {
-      const b = behindSpot(); behindRing.position.x = b.x; behindRing.position.z = b.z; behindFill.position.x = b.x; behindFill.position.z = b.z;
-      const p = 1 + Math.sin(game.time * 5) * 0.1; behindRing.scale.setScalar(p);
-      const ready = player.form === 'gorilla' && isBehindCuckoo();
+      behindRing.position.x = cuckoo.x; behindRing.position.z = cuckoo.z; behindFill.position.x = cuckoo.x; behindFill.position.z = cuckoo.z;
+      const rs = 2.6; behindRing.scale.setScalar(rs); behindFill.scale.setScalar(rs);
+      const p = 2.6 * (1 + Math.sin(game.time * 5) * 0.06); behindRing.scale.setScalar(p);
+      const ready = inPunchRange();
       behindRing.material.color.set(ready ? 0x39ff6a : 0xa5f3b8); behindRing.material.opacity = ready ? 0.95 : 0.55;
     }
   }
@@ -1767,18 +1805,18 @@ function updateHud(dt) {
   const label = player.form === 'gorilla' ? '🦍 FAT GORILLA' : '🐆 CHEETAH';
   ui.formtag.textContent = label + (player.holdingWater && player.form === 'cheetah' ? ' · 💧 water' : '') + (player.shield && player.form === 'cheetah' ? ' · 🛡️ claw shield' : '');
   ui.timer.textContent = '⏱ ' + game.time.toFixed(1) + 's';
-  ui.objective.textContent = game.phase === 1 ? 'Part 1: Get behind Cuckoo Banana → Jump & Punch!' : 'Part 2: Cheetah + Claw Shield stops the Chihuahua!';
+  ui.objective.textContent = game.phase === 1 ? '🥊 Punch Cuckoo!' : '🛡️ Shield the Chihuahua!';
   // shield auto-drop timer (smart SHIELD! keeps it up ~4.5s)
   if (player.shield && player.shieldT > 0) { player.shieldT -= dt; if (player.shieldT <= 0) { player.shieldT = 0; player.shield = false; } }
   // smart ACTION button label
   const kind = smartKind();
-  const A = { punch: ['🥊', 'PUNCH!', 'k-punch'], dig: ['🐾', 'DIG!', 'k-dig'], splash: ['💧', 'SPLASH!', 'k-splash'], shake: ['🐕', 'SHAKE!', 'k-shake'], shield: ['🛡️', 'SHIELD!', 'k-shield'] }[kind];
+  const A = { punch: ['🥊', 'PUNCH', 'k-punch'], dig: ['🐾', 'DIG!', 'k-dig'], splash: ['💧', 'SPLASH!', 'k-splash'], shake: ['🐕', 'SHAKE!', 'k-shake'], shield: ['🛡️', 'SHIELD!', 'k-shield'] }[kind];
   if (ui.action.dataset.kind !== kind) {
     ui.action.dataset.kind = kind;
     ui.action.innerHTML = '<span class="emo">' + A[0] + '</span><span class="lab">' + A[1] + '</span><small>E</small>';
     ui.action.className = 'abtn ' + A[2];
   }
-  const ready = (kind === 'punch' && isBehindCuckoo()) || kind === 'shake' || kind === 'shield' || (kind === 'splash' && dist2(player.x, player.z, cuckoo.x, cuckoo.z) < 8);
+  const ready = (kind === 'punch' && inPunchRange()) || kind === 'shake' || kind === 'shield' || (kind === 'splash' && dist2(player.x, player.z, cuckoo.x, cuckoo.z) < 8);
   ui.action.classList.toggle('ready', ready && game.mode === 'play');
   // TRANSFORM button shows what you'll turn into
   const tf = player.form === 'gorilla' ? 'cheetah' : 'gorilla';
@@ -1794,21 +1832,7 @@ function updateHud(dt) {
     ui.power.className = 'abtn ' + pm.cls;
   }
 
-  let prompt = '', big = false;
-  if (game.mode === 'play') {
-    if (game.phase === 2) {
-      if (chiHead.state === 'dive' || chiHead.state === 'waitdive' || chiHead.state === 'bounceback' || game.finaleDelay > 0) { prompt = player.form !== 'cheetah' ? 'TAP 🛡️ SHIELD!' : (player.shield ? 'CLAW SHIELD READY!' : 'TAP 🛡️ SHIELD!'); big = true; }
-    } else if (player.rider) {
-      prompt = player.form === 'cheetah' ? 'TAP 🐕 SHAKE!' : 'TAP 🐕 SHAKE!'; big = true;
-    } else if (player.form === 'gorilla' && isBehindCuckoo()) {
-      prompt = 'TAP 🥊 PUNCH!';
-    } else if (player.form === 'cheetah' && player.holdingWater) {
-      prompt = dist2(player.x, player.z, cuckoo.x, cuckoo.z) < 8 ? 'TAP 💧 SPLASH!' : 'Run close to Cuckoo Banana, then SPLASH!';
-    } else if (player.form === 'cheetah' && !player.holdingWater && dist2(player.x, player.z, PUDDLE.x, PUDDLE.z) < 7) {
-      prompt = 'Grab water from the puddle!';
-    }
-  }
-  if (prompt !== lastPrompt) { lastPrompt = prompt; ui.prompt.textContent = prompt; ui.prompt.classList.toggle('hidden', !prompt); ui.prompt.classList.toggle('big', big); }
+  if (!ui.prompt.classList.contains('hidden')) ui.prompt.classList.add('hidden');
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) ui.toast.classList.add('hidden'); }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) ui.banner.classList.add('hidden'); }
 }
@@ -1855,8 +1879,8 @@ requestAnimationFrame(tick);
 
 // refresh title stats
 function refreshTitleStats() {
-  $('t-wins').textContent = String(save.wins || 0);
-  $('t-best').textContent = save.bestTime != null ? Number(save.bestTime).toFixed(1) + 's' : '—';
+  if ($('t-wins')) $('t-wins').textContent = String(save.wins || 0);
+  if ($('t-best')) $('t-best').textContent = save.bestTime != null ? Number(save.bestTime).toFixed(1) + 's' : '—';
 }
 refreshTitleStats();
 $('btn-again').addEventListener('click', refreshTitleStats);
