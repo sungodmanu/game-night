@@ -654,6 +654,25 @@
         "emoji": "🎃"
       },
       "added": "2026-11-01"
+    },
+    {
+      "id": "fat-gorilla-vs-cuckoo-banana",
+      "title": "Fat Gorilla vs. Cuckoo Banana",
+      "href": "fat-gorilla-vs-cuckoo-banana/",
+      "tagline": "Transform from Fat Gorilla to Cheetah and take down Cuckoo Banana!",
+      "category": "Action",
+      "tags": [
+        "3D",
+        "Animals",
+        "Jungle"
+      ],
+      "players": "1",
+      "badge": "new",
+      "accent": "#f59e0b",
+      "cover": {
+        "emoji": "🦍"
+      },
+      "added": "2026-12-18"
     }
   ]
 }
