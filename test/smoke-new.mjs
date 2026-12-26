@@ -17,7 +17,7 @@ const GAMES = [
   'flytrap', 'snowball-fort', 'hogwarts', 'cheetah', 'snap-and-sip', 'muggle-studies',
   'ninja-parkour', 'map-makers', 'diwali-games', 'not-a-robot', 'spooky-merge',
   'rocket-mail', 'f1-champs', 'pizza-rush', 'dragon-keeper', 'dino-dig',
-  'diwali-lotus', 'build-a-bot', 'build-a-bot-mini',
+  'diwali-lotus', 'build-a-bot', 'build-a-bot-mini', 'fridge-mixer',
 ];
 
 const freePort = () => new Promise((res) => {

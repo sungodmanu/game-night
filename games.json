@@ -673,6 +673,25 @@
         "emoji": "🦍"
       },
       "added": "2026-12-18"
+    },
+    {
+      "id": "fridge-mixer",
+      "title": "Fridge Mixer",
+      "href": "fridge-mixer/",
+      "tagline": "Pour three ingredients, drop in ice and see what floats!",
+      "category": "Learning",
+      "tags": [
+        "Science",
+        "Physics",
+        "Kitchen"
+      ],
+      "players": "1",
+      "badge": "new",
+      "accent": "#59c8fa",
+      "cover": {
+        "emoji": "🥤"
+      },
+      "added": "2026-12-25"
     }
   ]
 }

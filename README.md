@@ -26,6 +26,7 @@ landscape ~1180×600, touch only, plays while parked).
 | `dino-dig/` | Dino Dig |
 | `build-a-bot/` | Build-a-Bot Garage |
 | `build-a-bot-mini/` | Build-a-Bot Mini |
+| `fridge-mixer/` | Fridge Mixer |
 
 Everything is self-contained: no network requests besides same-origin navigation, and every link
 and asset path is relative, so the site works from any sub-path. `.nojekyll` makes Pages serve the
